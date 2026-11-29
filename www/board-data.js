@@ -200,7 +200,154 @@ window.BOARD_DATA = (() => {
     return inRedYard || inGreenYard || inYellowYard || inBlueYard || inCenter;
   }
 
+
+  // ==================== CUSTOM PER-THEME ARTWORK BOARD MAPS ====================
+  // Strictly scoped per theme. Currently ONLY Volcanic Inferno (40 real painted stones + 4 lava home steps)
+  // uses a custom board map; all other themes remain on the standard 52-tile grid.
+  const CUSTOM_THEME_PATHS = {
+    inferno: {
+      imgUrl: "./assets/inferno/bg.webp",
+      imgAspect: 558 / 1000,
+      // Exact 1:1 square board box (440x440px on 558x1000 artwork) so circular tokens never stretch
+      box: {
+        x0: 60 / 558,
+        x1: 500 / 558,
+        y0: 282 / 1000,
+        y1: 722 / 1000
+      },
+      trackLength: 40,
+      maxTrackStep: 38,
+      homeStartStep: 39,
+      homeLength: 4,
+      finalStep: 43,
+      startIndex: {
+        red: 0,
+        green: 10,
+        yellow: 20,
+        blue: 30
+      },
+      // 4 colored start stones + 4 opposite rune safe stones
+      safeIndices: new Set([0, 6, 10, 16, 20, 26, 30, 36]),
+      // Exact pixel-measured centers of all 40 painted stones in clockwise order
+      track: [
+        [14.09, 41.14], [22.27, 41.14], [29.32, 40.23], [35.23, 37.27], [39.55, 32.5],
+        [41.14, 26.59], [41.14, 19.32], [41.14, 11.82], [50.23, 11.82], [59.32, 11.82],
+        [59.32, 19.32], [59.32, 26.59], [60.91, 32.5], [65.0, 37.27], [70.91, 40.23],
+        [77.95, 41.14], [86.14, 41.14], [94.09, 41.14], [94.09, 49.09], [94.09, 57.27],
+        [86.14, 57.27], [77.95, 57.27], [70.91, 58.18], [64.77, 61.82], [60.91, 66.82],
+        [59.32, 73.41], [59.32, 81.59], [59.32, 89.32], [50.23, 89.32], [41.14, 89.32],
+        [41.14, 81.59], [41.14, 73.41], [39.55, 66.82], [35.23, 61.82], [29.09, 58.18],
+        [22.27, 57.27], [14.09, 57.27], [6.14, 57.27], [6.14, 49.09], [6.14, 41.14]
+      ],
+      // 4 steps per color along the open glowing lava rivers leading into the magma swirl
+      home: {
+        red: [[14.55, 49.09], [22.73, 49.09], [30.91, 49.09], [39.09, 49.09]],
+        green: [[50.23, 19.55], [50.23, 26.36], [50.23, 33.18], [50.23, 39.55]],
+        yellow: [[85.91, 49.09], [77.73, 49.09], [69.55, 49.09], [61.36, 49.09]],
+        blue: [[50.23, 80.91], [50.23, 73.64], [50.23, 66.36], [50.23, 59.09]]
+      },
+      // 4 corner base spots inside the Red furnace, Green toxic pit, Yellow forge, and Blue electric core
+      yards: {
+        red: [[11.82, 12.27], [23.64, 12.27], [11.82, 25.0], [23.64, 25.0]],
+        green: [[75.45, 16.82], [87.73, 16.82], [75.45, 29.55], [87.73, 29.55]],
+        yellow: [[76.82, 72.73], [89.09, 72.73], [76.82, 85.45], [89.09, 85.45]],
+        blue: [[10.0, 73.18], [22.73, 73.18], [10.0, 85.91], [22.73, 85.91]]
+      },
+      center: [50.0, 48.64],
+      // Center magma swirl finish spots (step 43)
+      finish: {
+        red: [[44.77, 46.36], [44.77, 50.91], [47.5, 46.36], [47.5, 50.91]],
+        green: [[47.95, 43.64], [52.5, 43.64], [47.95, 46.36], [52.5, 46.36]],
+        yellow: [[55.68, 46.36], [55.68, 50.91], [52.95, 46.36], [52.95, 50.91]],
+        blue: [[47.95, 53.64], [52.5, 53.64], [47.95, 50.91], [52.5, 50.91]]
+      }
+    }
+  };
+
+  function getCustomThemeMap(themeId) {
+    return CUSTOM_THEME_PATHS[themeId] || null;
+  }
+
+  function getThemeTrackLength(themeId) {
+    const map = CUSTOM_THEME_PATHS[themeId];
+    return map ? map.trackLength : 52;
+  }
+
+  function getThemeMaxTrackStep(themeId) {
+    const map = CUSTOM_THEME_PATHS[themeId];
+    return map ? map.maxTrackStep : 50;
+  }
+
+  function getThemeHomeStartStep(themeId) {
+    const map = CUSTOM_THEME_PATHS[themeId];
+    return map ? map.homeStartStep : 51;
+  }
+
+  function getThemeFinalStep(themeId) {
+    const map = CUSTOM_THEME_PATHS[themeId];
+    return map ? map.finalStep : 56;
+  }
+
+  function getThemeGlobalTrackIndex(themeId, color, step) {
+    const map = CUSTOM_THEME_PATHS[themeId];
+    if (!map) return getGlobalTrackIndex(color, step);
+    if (step < 0 || step > map.maxTrackStep) return -1;
+    return (map.startIndex[color] + step) % map.trackLength;
+  }
+
+  function isThemeSafeGlobalIndex(themeId, globalIdx) {
+    const map = CUSTOM_THEME_PATHS[themeId];
+    if (!map) return SAFE_TRACK_INDICES.has(globalIdx);
+    return map.safeIndices.has(globalIdx);
+  }
+
+  function isThemeSafeStep(themeId, color, step) {
+    const map = CUSTOM_THEME_PATHS[themeId];
+    if (!map) return isSafeStep(color, step);
+    if (step < 0 || step >= map.homeStartStep) return true;
+    const gIdx = getThemeGlobalTrackIndex(themeId, color, step);
+    return map.safeIndices.has(gIdx);
+  }
+
+  function getCustomTrackPercentPosition(themeId, globalTrackIdx) {
+    const map = CUSTOM_THEME_PATHS[themeId];
+    if (!map) return getTrackPercentPosition(globalTrackIdx);
+    const len = map.trackLength || map.track.length;
+    const pt = map.track[((globalTrackIdx % len) + len) % len];
+    return { left: pt[0], top: pt[1] };
+  }
+
+  function getCustomTokenPercentPosition(themeId, color, tokenIdx, step) {
+    const map = CUSTOM_THEME_PATHS[themeId];
+    if (!map) return getTokenPercentPosition(color, tokenIdx, step);
+    if (step < 0) {
+      const pt = map.yards[color][tokenIdx % 4];
+      return { left: pt[0], top: pt[1] };
+    }
+    if (step >= map.finalStep) {
+      const pt = map.finish[color][tokenIdx % 4];
+      return { left: pt[0], top: pt[1] };
+    }
+    if (step >= map.homeStartStep) {
+      const hIdx = Math.min(step - map.homeStartStep, map.home[color].length - 1);
+      const pt = map.home[color][hIdx];
+      return { left: pt[0], top: pt[1] };
+    }
+    const gIdx = getThemeGlobalTrackIndex(themeId, color, step);
+    return getCustomTrackPercentPosition(themeId, gIdx);
+  }
+
   return {
+    getCustomThemeMap,
+    getThemeTrackLength,
+    getThemeMaxTrackStep,
+    getThemeHomeStartStep,
+    getThemeFinalStep,
+    getThemeGlobalTrackIndex,
+    isThemeSafeGlobalIndex,
+    isThemeSafeStep,
+    getCustomTrackPercentPosition,
+    getCustomTokenPercentPosition,
     COLORS,
     MAIN_TRACK,
     START_INDEX,
@@ -218,5 +365,3 @@ window.BOARD_DATA = (() => {
     isReservedArea
   };
 })();
-
-

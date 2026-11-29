@@ -17,9 +17,10 @@
   <!-- Global Confetti & Fireworks Canvas -->
   <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
 
-  <!-- ==================== 1. SPLASH SCREEN (SINGLE BAR ALIGNED TO ARTWORK) ==================== -->
+  <!-- ==================== 1. SPLASH SCREEN (REFINED ANIMATION ALIGNED TO ARTWORK) ==================== -->
   <section id="splash-screen" class="screen active">
     <div class="splash-bg-art" aria-hidden="true"></div>
+    <div class="splash-aura" aria-hidden="true"></div>
     <div id="splash-art-bar-wrap" class="splash-art-bar-wrap">
       <div id="splash-art-track" class="splash-art-track">
         <div id="splash-bar" class="splash-art-fill"></div>
@@ -53,6 +54,13 @@
         <span class="corner-label">SETTINGS</span>
       </button>
     </header>
+
+    <!-- Left-Side Circular Mystery CHESTS Button -->
+    <button id="btn-open-chests" class="side-chests-btn" aria-label="Mystery Chests">
+      <span id="chests-badge" class="notify-dot hidden">1</span>
+      <span class="side-themes-icon">🧰</span>
+      <span class="side-themes-lbl">CHESTS</span>
+    </button>
 
     <!-- Right-Side Circular Lifted THEMES Button -->
     <button id="btn-open-themes" class="side-themes-btn" aria-label="Themes &amp; Collection">
@@ -202,6 +210,16 @@
           <button id="btn-redeem-code" type="button" class="btn-primary redeem-btn">Redeem</button>
         </div>
       </div>
+      <button id="btn-shop-open-chests" type="button" class="shop-chests-banner">
+        <div class="shop-chests-left">
+          <span class="shop-chests-icon">🧰</span>
+          <div class="shop-chests-text">
+            <strong>Royal &amp; Silver Mystery Chests</strong>
+            <small id="shop-chests-summary">🥈 0 Silver • 👑 0 Royal • Win in Cup or Unlock</small>
+          </div>
+        </div>
+        <span class="shop-chests-cta">Open ➜</span>
+      </button>
     </div>
 
     <div class="themes-grid-scroll">
@@ -302,7 +320,7 @@
             <span class="picker-icon">🏆</span>
             <div class="picker-text">
               <strong>Tournament (Kingdom Cup)</strong>
-              <small>3 Knockout Rounds • Grand Jackpot</small>
+              <small>7-Match League &amp; Playoffs • Mystery Chests</small>
             </div>
           </button>
         </div>
@@ -430,37 +448,63 @@
     </div>
   </div>
 
-  <!-- Modal: Kingdom Cup -->
+  <!-- Modal: Kingdom Cup (7-Match League + Playoffs + Tiered Mystery Chest Rewards) -->
   <div id="modal-cup" class="modal-overlay hidden">
     <div class="modal-box modal-wide">
       <div class="modal-header">
-        <h2>🏆 Kingdom Cup</h2>
+        <h2>🏆 Kingdom Cup (7 Matches)</h2>
         <button class="modal-close" data-close="modal-cup">✕</button>
       </div>
       <div class="modal-body center-text">
         <div class="cup-jackpot-banner">
-          <span>GRAND JACKPOT</span>
-          <strong>🪙 3,000 Coins + 💎 40 Gems</strong>
+          <span>CHAMPION GRAND REWARD</span>
+          <strong>🪙 5,000 + 💎 60 + 👑 Royal Chest</strong>
         </div>
 
-        <div id="cup-bracket" class="cup-bracket">
-          <div class="cup-stage" id="cup-stage-1">
-            <span class="cup-stage-num">Round 1</span>
-            <strong>Quarterfinal</strong>
-            <small>2P • Easy Bot</small>
+        <div class="cup-tiers-strip">
+          <div class="cup-tier-chip tier-gold">
+            <span>🥇 Champion</span>
+            <strong>👑 Royal Chest</strong>
           </div>
-          <span class="cup-arrow">➜</span>
-          <div class="cup-stage" id="cup-stage-2">
-            <span class="cup-stage-num">Round 2</span>
-            <strong>Semifinal</strong>
-            <small>3P • Normal</small>
+          <div class="cup-tier-chip tier-silver">
+            <span>🥈 Finalist</span>
+            <strong>🥈 Silver Chest</strong>
           </div>
-          <span class="cup-arrow">➜</span>
-          <div class="cup-stage" id="cup-stage-3">
-            <span class="cup-stage-num">Round 3</span>
-            <strong>Grand Final</strong>
-            <small>4P • Pro Bots</small>
+          <div class="cup-tier-chip tier-bronze">
+            <span>🥉 Semifinal</span>
+            <strong>🥈 Silver Chest</strong>
           </div>
+        </div>
+
+        <!-- 7-Match Progress Track: 5 League Matches + Semifinal + Grand Final -->
+        <div id="cup-progress-track" class="cup-progress-track">
+          <div class="cup-node" id="cup-node-1"><span>M1</span><small>Lge</small></div>
+          <div class="cup-node" id="cup-node-2"><span>M2</span><small>Lge</small></div>
+          <div class="cup-node" id="cup-node-3"><span>M3</span><small>Lge</small></div>
+          <div class="cup-node" id="cup-node-4"><span>M4</span><small>Lge</small></div>
+          <div class="cup-node" id="cup-node-5"><span>M5</span><small>Lge</small></div>
+          <div class="cup-node playoff" id="cup-node-6"><span>M6</span><small>SF</small></div>
+          <div class="cup-node final" id="cup-node-7"><span>M7</span><small>GF</small></div>
+        </div>
+
+        <!-- Live League Points Table -->
+        <div id="cup-standings-wrap" class="cup-standings-wrap">
+          <div class="cup-standings-head">
+            <strong>📊 League Points Table</strong>
+            <small>1st:10 • 2nd:6 • 3rd:3 • 4th:1 (Top 4 ➜ SF)</small>
+          </div>
+          <table class="cup-standings-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="left-align">Player</th>
+                <th>P</th>
+                <th>W</th>
+                <th>Pts</th>
+              </tr>
+            </thead>
+            <tbody id="cup-standings-body"></tbody>
+          </table>
         </div>
 
         <div id="cup-options-box">
@@ -479,10 +523,13 @@
           </div>
         </div>
 
-        <p id="cup-status-note" class="online-desc">Win 3 knockout rounds in a row to lift the Kingdom Cup!</p>
+        <p id="cup-status-note" class="online-desc">Play 5 League Matches (Top 4 qualify), win the Semifinal &amp; Grand Final to lift the Kingdom Cup!</p>
 
-        <button id="btn-cup-start" class="btn-primary full-width">Start Round 1 🏆</button>
-        <button id="btn-cup-reset" class="btn-secondary full-width hidden" style="margin-top:8px;">Restart Cup from Round 1</button>
+        <button id="btn-cup-start" class="btn-primary full-width">Start Match 1: League Stage 🏆</button>
+        <div class="cup-bottom-actions">
+          <button id="btn-cup-open-chests" type="button" class="btn-secondary small-btn">🧰 Mystery Chests (<span id="cup-chests-count">0</span>)</button>
+          <button id="btn-cup-reset" type="button" class="btn-secondary small-btn hidden">Restart Cup</button>
+        </div>
       </div>
     </div>
   </div>
@@ -734,11 +781,12 @@
 
         <div id="setup-stake-section">
           <label class="field-label">Entry Stake &amp; Prize Pool</label>
-          <div id="setup-stake-picker" class="choice-row four-col">
+          <div id="setup-stake-picker" class="choice-row five-col">
             <button class="choice-btn active" data-stier="0" data-stake="0">Free</button>
             <button class="choice-btn" data-stier="1" data-stake="100">🪙 100</button>
             <button class="choice-btn" data-stier="2" data-stake="500">🪙 500</button>
             <button class="choice-btn" data-stier="3" data-stake="1000">🪙 1K</button>
+            <button class="choice-btn" data-stier="4" data-stake="5000">🪙 5K</button>
           </div>
           <p id="setup-prize-preview" class="prize-preview">Free Match • 1st Place Reward: +250 Coins 🪙</p>
         </div>
@@ -783,11 +831,12 @@
             </div>
 
             <label class="field-label">Entry Stake</label>
-            <div id="online-quick-stake" class="choice-row four-col">
+            <div id="online-quick-stake" class="choice-row five-col">
               <button type="button" class="choice-btn active" data-stier="0" data-ostake="0">Free</button>
               <button type="button" class="choice-btn" data-stier="1" data-ostake="100">🪙 100</button>
               <button type="button" class="choice-btn" data-stier="2" data-ostake="500">🪙 500</button>
               <button type="button" class="choice-btn" data-stier="3" data-ostake="1000">🪙 1K</button>
+              <button type="button" class="choice-btn" data-stier="4" data-ostake="5000">🪙 5K</button>
             </div>
 
             <div id="online-payout-section" class="hidden">
@@ -921,9 +970,92 @@
         <div id="win-rankings-list" class="rankings-list"></div>
 
         <div id="win-coins-earned" class="reward-pill">+250 Coins Earned! 🪙</div>
+        <button id="btn-win-open-chest" type="button" class="btn-chest-win full-width hidden">🧰 Open Mystery Chest Now!</button>
         <div class="win-actions">
           <button id="btn-play-again" class="btn-primary">Play Again</button>
           <button id="btn-win-home" class="btn-secondary">Home</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Royal & Silver Mystery Chests -->
+  <div id="modal-chests" class="modal-overlay hidden">
+    <div class="modal-box modal-wide">
+      <div class="modal-header">
+        <h2>🧰 Mystery Chests</h2>
+        <button class="modal-close" data-close="modal-chests">✕</button>
+      </div>
+      <div class="modal-body center-text">
+        <div class="shop-balance-bar">
+          <span class="balance-chip">🪙 <strong id="chests-coins">1,000</strong></span>
+          <span class="balance-chip">💎 <strong id="chests-gems">50</strong></span>
+        </div>
+
+        <!-- Chest Selection Grid -->
+        <div id="chests-select-view">
+          <div class="chests-grid">
+            <!-- Silver Mystery Chest -->
+            <div class="chest-card chest-card-silver">
+              <div class="chest-card-top">
+                <span class="chest-tier-badge silver">SILVER CHEST</span>
+                <span id="chest-count-silver" class="chest-owned-pill">Owned: 0</span>
+              </div>
+              <div class="chest-visual-icon silver-glow" data-chest-visual="silver-closed" data-fallback="🥈"><img class="chest-art-img" src="./assets/chests/silver-closed.webp" alt="Silver Chest" /></div>
+              <p class="chest-desc">Coins, Diamonds, Spin Tickets &amp; Rare Cosmetics</p>
+              <div class="chest-odds-box">
+                <div><span>🪙 1K–2.5K Coins</span><strong>45%</strong></div>
+                <div><span>💎 20–45 Gems</span><strong>25%</strong></div>
+                <div><span>🎟️ 2–4 Spins</span><strong>15%</strong></div>
+                <div><span>✨ Rare Cosmetic</span><strong>10%</strong></div>
+                <div><span>🏆 Jackpot Combo</span><strong>5%</strong></div>
+              </div>
+              <div class="chest-card-actions">
+                <button id="btn-open-silver-chest" type="button" class="btn-primary small-btn full-width hidden">Open Silver Chest 🔓</button>
+                <button id="btn-buy-silver-chest" type="button" class="shop-btn paid-inr full-width">Unlock • 🪙 2,500</button>
+              </div>
+            </div>
+
+            <!-- Royal Mystery Chest -->
+            <div class="chest-card chest-card-royal">
+              <div class="chest-card-top">
+                <span class="chest-tier-badge royal">ROYAL CHEST</span>
+                <span id="chest-count-royal" class="chest-owned-pill">Owned: 0</span>
+              </div>
+              <div class="chest-visual-icon royal-glow" data-chest-visual="royal-closed" data-fallback="👑"><img class="chest-art-img" src="./assets/chests/royal-closed.webp" alt="Royal Chest" /></div>
+              <p class="chest-desc">Mega Vaults, HD 3D Dice, Store Frames &amp; Studio Themes</p>
+              <div class="chest-odds-box">
+                <div><span>🪙 4K–8K Vault</span><strong>30%</strong></div>
+                <div><span>💎 60–120 Gems</span><strong>25%</strong></div>
+                <div><span>🎲 HD Dice / Frame</span><strong>20%</strong></div>
+                <div><span>🎨 Studio Theme</span><strong>15%</strong></div>
+                <div><span>👑 Emperor Jackpot</span><strong>10%</strong></div>
+              </div>
+              <div class="chest-card-actions">
+                <button id="btn-open-royal-chest" type="button" class="btn-primary small-btn full-width hidden">Open Royal Chest 🔓</button>
+                <button id="btn-buy-royal-chest" type="button" class="shop-btn bundle-inr full-width">Unlock • 💎 120</button>
+              </div>
+            </div>
+          </div>
+          <p class="chest-dupe-note">🛡️ Duplicate Protection: Already-owned cosmetics automatically convert into Coins or Diamonds!</p>
+        </div>
+
+        <!-- Animated Chest Opening & Reward Reveal Stage -->
+        <div id="chest-open-stage" class="chest-open-stage hidden">
+          <div class="chest-burst-rays" aria-hidden="true"></div>
+          <div id="chest-anim-box" class="chest-anim-box">
+            <img id="chest-anim-img" class="chest-anim-img" src="./assets/chests/silver-closed.webp" alt="Mystery Chest" />
+            <span id="chest-anim-emoji" class="chest-anim-emoji hidden">🧰</span>
+          </div>
+          <p id="chest-anim-status" class="chest-anim-status">Opening Mystery Chest...</p>
+
+          <div id="chest-reward-card" class="chest-reward-card hidden">
+            <span id="chest-reward-rarity" class="chest-rarity-pill rarity-rare">RARE DROP</span>
+            <div id="chest-reward-icon" class="chest-reward-icon">💎</div>
+            <h3 id="chest-reward-title" class="chest-reward-title">+100 Diamonds</h3>
+            <p id="chest-reward-sub" class="chest-reward-sub">Added to your account!</p>
+            <button id="btn-chest-collect" type="button" class="btn-primary full-width">Awesome! Continue</button>
+          </div>
         </div>
       </div>
     </div>

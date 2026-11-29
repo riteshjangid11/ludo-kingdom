@@ -117,12 +117,15 @@ window.LUDO_CLOUD = (() => {
       (Array.isArray(inv.dice) ? inv.dice.length : 1) +
       (Array.isArray(inv.frames) ? inv.frames.length : 1) +
       (Array.isArray(inv.emojis) ? inv.emojis.length : 1);
+    const totalChests =
+      (inv.chests ? (Number(inv.chests.silver) || 0) + (Number(inv.chests.royal) || 0) : 0);
     return (
       (p.matches || 0) === 0 &&
       (p.wins || 0) === 0 &&
       (p.cupsWon || 0) === 0 &&
       (p.coins || 0) <= 1050 &&
       (p.gems || 0) <= 55 &&
+      totalChests === 0 &&
       unlockedExtras <= 4
     );
   }
@@ -175,13 +178,19 @@ window.LUDO_CLOUD = (() => {
 
     const li = localData.inventory || {};
     const ci = cloudData.inventory || {};
+    const lChests = li.chests || {};
+    const cChests = ci.chests || {};
     const mergedInventory = {
       themes: unionArrays(ci.themes, li.themes),
       dice: unionArrays(ci.dice, li.dice),
       frames: unionArrays(ci.frames, li.frames),
       emojis: unionArrays(ci.emojis, li.emojis),
       bundlesClaimed: unionArrays(ci.bundlesClaimed, li.bundlesClaimed),
-      redeemedCodes: unionArrays(ci.redeemedCodes, li.redeemedCodes)
+      redeemedCodes: unionArrays(ci.redeemedCodes, li.redeemedCodes),
+      chests: {
+        silver: Math.max(Number(lChests.silver) || 0, Number(cChests.silver) || 0),
+        royal: Math.max(Number(lChests.royal) || 0, Number(cChests.royal) || 0)
+      }
     };
 
     const lm = localData.missions || {};
@@ -620,6 +629,8 @@ window.LUDO_CLOUD = (() => {
           coins: Number(promo.coins) || 0,
           gems: Number(promo.gems) || 0,
           spinTickets: Number(promo.spinTickets) || 0,
+          silverChests: Number(promo.silverChests) || 0,
+          royalChests: Number(promo.royalChests) || 0,
           theme: promo.theme || "",
           dice: promo.dice || "",
           frame: promo.frame || "",

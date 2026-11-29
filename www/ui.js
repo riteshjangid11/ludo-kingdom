@@ -3,8 +3,9 @@
    ========================================================= */
 
 window.LUDO_UI = (() => {
-  const STORAGE_KEY = "ludo_kingdom_save_v8";
+  const STORAGE_KEY = "ludo_kingdom_save_v9";
   const LEGACY_KEYS = [
+    "ludo_kingdom_save_v8",
     "ludo_kingdom_save_v7",
     "ludo_kingdom_save_v6",
     "ludo_kingdom_save_v5",
@@ -24,8 +25,13 @@ window.LUDO_UI = (() => {
     gameUrl: window.location.href
   };
 
-  // 5 Studio 3D Asset Packs (Loaded from assets/<pack>/)
-  const STUDIO_PACKS = new Set(["candy", "egypt", "oasis", "halloween", "winter"]);
+  // 10 Studio 3D & Animated Portrait Asset Packs (Loaded from assets/<pack>/)
+  const STUDIO_PACKS = new Set([
+    "candy", "egypt", "oasis", "halloween", "winter",
+    "forest", "cosmic", "atlantis", "cyberpunk", "inferno"
+  ]);
+
+
 
   // Every Theme Locks Directly to Its Own Matching Piece Set (No Separate Piece Mixing)
   const THEME_TO_PIECE_SKIN = {
@@ -35,6 +41,11 @@ window.LUDO_UI = (() => {
     oasis: "oasis",
     halloween: "halloween",
     winter: "winter",
+    forest: "forest",
+    cosmic: "cosmic",
+    atlantis: "atlantis",
+    cyberpunk: "cyberpunk",
+    inferno: "inferno",
     pearl: "crown",
     lava: "lava",
     galaxy: "galaxy",
@@ -63,7 +74,7 @@ window.LUDO_UI = (() => {
   ];
 
   // ==================== FULL-SCREEN THEMES, DICE, FRAMES & EMOJIS CATALOG ====================
-  // 3 Normal Themes + 5 Custom HD Themes (3x Rebalanced Pricing)
+  // 3 Normal Themes + 5 Studio HD Themes + 5 Animated 9:16 Live Portrait Themes (1,499 Diamonds)
   const THEMES_CATALOG = [
     { id: "classic", name: "Default", bg: "linear-gradient(135deg,#1d75c8,#0d458a)", boardBg: "#ffffff", price: 0, currency: "coins" },
     { id: "lava", name: "Lava World", bg: "linear-gradient(135deg,#2b0d09,#ff571a,#ffd54f)", boardBg: "#1b0e0e", price: 9000, currency: "coins" },
@@ -72,7 +83,12 @@ window.LUDO_UI = (() => {
     { id: "winter", name: "Winter Land", isStudio: true, bg: "linear-gradient(135deg,#0c264d,#7dd3fc,#ffffff)", boardBg: "#e6f6ff", price: 23400, currency: "coins" },
     { id: "halloween", name: "Halloween", isStudio: true, bg: "linear-gradient(135deg,#2c144f,#ff8c1a)", boardBg: "#24153d", price: 24000, currency: "coins" },
     { id: "egypt", name: "Golden Egypt", isStudio: true, bg: "linear-gradient(135deg,#ffe58f,#b57e2d)", boardBg: "#f5e2a8", price: 480, currency: "gems" },
-    { id: "oasis", name: "Dubai Oasis", isStudio: true, bg: "linear-gradient(135deg,#1d74b8,#f3dec1)", boardBg: "#f3dec1", price: 510, currency: "gems" }
+    { id: "oasis", name: "Dubai Oasis", isStudio: true, bg: "linear-gradient(135deg,#1d74b8,#f3dec1)", boardBg: "#f3dec1", price: 510, currency: "gems" },
+    { id: "forest", name: "Enchanted Forest", isStudio: true, isAnimated: true, bg: "linear-gradient(135deg,#072b1e,#16a34a,#fde047)", boardBg: "#0d291e", price: 1499, currency: "gems" },
+    { id: "cosmic", name: "Cosmic Space", isStudio: true, isAnimated: true, bg: "linear-gradient(135deg,#09041f,#6366f1,#f97316)", boardBg: "#0c0829", price: 1499, currency: "gems" },
+    { id: "atlantis", name: "Underwater Atlantis", isStudio: true, isAnimated: true, bg: "linear-gradient(135deg,#042f4b,#0ea5e9,#2dd4bf)", boardBg: "#083354", price: 1499, currency: "gems" },
+    { id: "cyberpunk", name: "Cyberpunk City", isStudio: true, isAnimated: true, bg: "linear-gradient(135deg,#120428,#ff2e93,#25f4ee)", boardBg: "#0d0821", price: 1499, currency: "gems" },
+    { id: "inferno", name: "Volcanic Inferno", isStudio: true, isAnimated: true, bg: "linear-gradient(135deg,#1f0704,#ea580c,#fde047)", boardBg: "#210b08", price: 1499, currency: "gems" }
   ];
 
   // 3 Normal Dice + 8 Full HD 3D Dice (Uniform ±100–200 Coin Band)
@@ -304,14 +320,25 @@ window.LUDO_UI = (() => {
     WELCOME500: { coins: 500, gems: 15, label: "Welcome Gift" },
     LUDOKINGDOM: { coins: 1000, gems: 25, label: "Ludo Kingdom Launch Gift" },
     ROYAL2026: { coins: 1500, gems: 30, label: "Royal Bonus" },
-    LUCKYSPIN: { coins: 300, spinTickets: 3, label: "Lucky Spin Pack" }
+    LUCKYSPIN: { coins: 300, spinTickets: 3, label: "Lucky Spin Pack" },
+    SILVERCHEST: { silverChests: 1, coins: 500, label: "Silver Mystery Chest Gift" },
+    KINGDOMV9: { coins: 2000, gems: 35, silverChests: 1, label: "Ludo Kingdom v9 Launch Gift" }
   };
 
-  // Offline Setup Stake Tiers (Quick Mode = Half of Classic Mode)
+  // Offline Setup Stake Tiers (Quick Mode = Half of Classic Mode; Up to 5,000 Classic / 2,500 Quick)
   const SETUP_STAKE_TIERS = {
-    classic: [0, 100, 500, 1000],
-    quick: [0, 50, 250, 500]
+    classic: [0, 100, 500, 1000, 5000],
+    quick: [0, 50, 250, 500, 2500]
   };
+
+  function formatStakeChipLabel(val) {
+    if (!val || val <= 0) return "Free";
+    if (val >= 1000) {
+      const k = val / 1000;
+      return `🪙 ${Number.isInteger(k) ? k : Number(k.toFixed(1))}K`;
+    }
+    return `🪙 ${val.toLocaleString("en-IN")}`;
+  }
 
   const PIECE_PALETTES = {
     red: { main: "#e53935", light: "#ff8582", dark: "#961212", accent: "#ffd6d6" },
@@ -684,6 +711,44 @@ window.LUDO_UI = (() => {
             <circle cx="32" cy="32" r="8" fill="#ffffff" stroke="${p.main}" stroke-width="3"/>
           </svg>`;
 
+      case "forest":
+        return `
+          <svg class="token-svg" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 7 C46 16 52 32 46 52 L18 52 C12 32 18 16 32 7 Z" fill="${p.main}" stroke="#fde047" stroke-width="3" stroke-linejoin="round"/>
+            <ellipse cx="32" cy="53" rx="18" ry="5" fill="#d97706" stroke="#fef08a" stroke-width="2"/>
+            <circle cx="32" cy="24" r="7" fill="${p.light}" opacity="0.9"/>
+          </svg>`;
+
+      case "cosmic":
+        return `
+          <svg class="token-svg" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="23" r="13" fill="${p.main}" stroke="#ffffff" stroke-width="2.5"/>
+            <ellipse cx="32" cy="23" rx="22" ry="6.5" transform="rotate(-18 32 23)" fill="none" stroke="#ffe793" stroke-width="3.2"/>
+            <path d="M22 36 L42 36 L48 56 L16 56 Z" fill="${p.dark}" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+          </svg>`;
+
+      case "atlantis":
+        return `
+          <svg class="token-svg" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="22" r="13" fill="${p.main}" stroke="#bae6fd" stroke-width="3"/>
+            <path d="M20 35 L44 35 L50 56 L14 56 Z" fill="${p.main}" stroke="#e0f2fe" stroke-width="2.8" stroke-linejoin="round"/>
+            <circle cx="32" cy="22" r="5" fill="#ffffff" opacity="0.85"/>
+          </svg>`;
+
+      case "cyberpunk":
+        return `
+          <svg class="token-svg" viewBox="0 0 64 64" aria-hidden="true">
+            <polygon points="32,6 50,24 44,56 20,56 14,24" fill="${p.main}" stroke="#25f4ee" stroke-width="3.2" stroke-linejoin="round"/>
+            <polygon points="32,14 41,25 32,38 23,25" fill="#ffffff" opacity="0.9"/>
+          </svg>`;
+
+      case "inferno":
+        return `
+          <svg class="token-svg" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 4 C42 18 52 26 52 40 C52 52 43 59 32 59 C21 59 12 52 12 40 C12 28 20 19 25 11 C26 19 29 21 31 15 Z" fill="${p.main}" stroke="#fde047" stroke-width="3.2" stroke-linejoin="round"/>
+            <ellipse cx="32" cy="43" rx="7" ry="10" fill="#fff7ed"/>
+          </svg>`;
+
       default:
         return `
           <svg class="token-svg" viewBox="0 0 64 64" aria-hidden="true">
@@ -743,14 +808,16 @@ window.LUDO_UI = (() => {
     container.innerHTML = getThemeSceneryHTML(themeId);
   }
 
-  // ==================== SLOW, SUBTLE AMBIENT PARTICLE ENGINE ====================
+  // ==================== HIGH-MOTION LIVE CANVAS ANIMATION ENGINE (V9) ====================
   const THEME_FX = (() => {
     let canvas = null;
     let ctx = null;
     let currentTheme = "classic";
     let particles = [];
+    let streams = [];
     let rafId = null;
     let running = false;
+    let clock = 0;
 
     function resize() {
       if (!canvas) return;
@@ -766,33 +833,288 @@ window.LUDO_UI = (() => {
     function createParticle(theme, randomY = true) {
       const w = (canvas && canvas.width) || 400;
       const h = (canvas && canvas.height) || 760;
-      const upward = theme === "lava" || theme === "egypt" || theme === "oasis" || theme === "halloween";
-      const y = randomY ? Math.random() * h : (upward ? h + 12 : -12);
+
+      if (theme === "lava" || theme === "inferno") {
+        // High-motion erupting sparks & embers with glowing trails
+        const fastSpark = Math.random() < 0.35;
+        return {
+          kind: "ember",
+          x: Math.random() * w,
+          y: randomY ? Math.random() * h : h + 10 + Math.random() * 40,
+          vx: (Math.random() - 0.5) * (fastSpark ? 1.5 : 0.75),
+          vy: -(fastSpark ? (2.1 + Math.random() * 2.2) : (0.95 + Math.random() * 1.45)),
+          size: fastSpark ? (1.8 + Math.random() * 2.4) : (2.4 + Math.random() * 3.2),
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.04 + Math.random() * 0.05,
+          color: Math.random() < 0.45 ? "#ff4500" : (Math.random() < 0.7 ? "#ff9800" : "#fff176"),
+          alpha: 0.65 + Math.random() * 0.32,
+          trail: fastSpark ? 14 : 8
+        };
+      }
+
+      if (theme === "oasis" || theme === "atlantis") {
+        // Rising water currents, glowing aqua bubbles & golden reflections
+        const isBubble = Math.random() < 0.65;
+        return {
+          kind: isBubble ? "bubble" : "glint",
+          x: Math.random() * w,
+          y: randomY ? Math.random() * h : h + 12 + Math.random() * 35,
+          vx: (Math.random() - 0.5) * 0.5,
+          vy: -(0.85 + Math.random() * 1.35),
+          size: isBubble ? (2.4 + Math.random() * 4.4) : (2 + Math.random() * 2.6),
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.035 + Math.random() * 0.03,
+          color: isBubble ? "#7ce8ff" : "#ffe793",
+          alpha: 0.45 + Math.random() * 0.4
+        };
+      }
+
+      if (theme === "candy" || theme === "forest") {
+        // Cascading fairy dust stars, fireflies & glowing sparkles
+        const colors = theme === "forest"
+          ? ["#fde047", "#4ade80", "#38bdf8", "#f472b6", "#ffffff", "#a3e635"]
+          : ["#ff5ea8", "#ffe047", "#5ce1e6", "#ff9be2", "#ffffff", "#7dff8a"];
+        return {
+          kind: Math.random() < 0.58 ? "star" : "bokeh",
+          x: Math.random() * w,
+          y: randomY ? Math.random() * h : -14 - Math.random() * 30,
+          vx: (Math.random() - 0.5) * 0.9,
+          vy: 0.85 + Math.random() * 1.45,
+          size: 2.2 + Math.random() * 3.6,
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.045 + Math.random() * 0.04,
+          rot: Math.random() * Math.PI,
+          vRot: (Math.random() - 0.5) * 0.08,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 0.55 + Math.random() * 0.4
+        };
+      }
 
       if (theme === "winter") {
-        return { x: Math.random() * w, y, vx: (Math.random() - 0.5) * 0.2, vy: 0.22 + Math.random() * 0.35, size: 1.6 + Math.random() * 2.4, sway: Math.random() * Math.PI * 2, color: "#ffffff", alpha: 0.48 + Math.random() * 0.35 };
+        // Swirling snow flurries & drifting frost crystals
+        return {
+          kind: Math.random() < 0.32 ? "flake" : "snow",
+          x: Math.random() * w,
+          y: randomY ? Math.random() * h : -12 - Math.random() * 30,
+          vx: 0.35 + Math.random() * 0.8,
+          vy: 0.9 + Math.random() * 1.5,
+          size: 2.0 + Math.random() * 3.8,
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.03 + Math.random() * 0.04,
+          rot: Math.random() * Math.PI,
+          vRot: (Math.random() - 0.5) * 0.05,
+          color: Math.random() < 0.72 ? "#ffffff" : "#bae6fd",
+          alpha: 0.55 + Math.random() * 0.4
+        };
       }
+
       if (theme === "halloween") {
-        const colors = ["#ff9838", "#c084fc", "#fde047"];
-        return { x: Math.random() * w, y, vx: (Math.random() - 0.5) * 0.18, vy: -(0.14 + Math.random() * 0.25), size: 1.6 + Math.random() * 2.4, sway: Math.random() * Math.PI * 2, color: colors[Math.floor(Math.random() * colors.length)], alpha: 0.4 + Math.random() * 0.38 };
+        // Rising eerie neon spirit sparks & pumpkin embers
+        const colors = ["#ff8c1a", "#c084fc", "#4ade80", "#fde047"];
+        return {
+          kind: "ember",
+          x: Math.random() * w,
+          y: randomY ? Math.random() * h : h + 12 + Math.random() * 30,
+          vx: (Math.random() - 0.5) * 0.9,
+          vy: -(0.9 + Math.random() * 1.55),
+          size: 2.0 + Math.random() * 3.0,
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.04 + Math.random() * 0.04,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 0.55 + Math.random() * 0.4,
+          trail: 11
+        };
       }
-      if (theme === "candy") {
-        const colors = ["#ff4d94", "#ffd633", "#4cd964", "#44b5ff", "#ffffff"];
-        return { x: Math.random() * w, y, vx: (Math.random() - 0.5) * 0.18, vy: 0.18 + Math.random() * 0.28, size: 1.8 + Math.random() * 2.2, sway: Math.random() * Math.PI * 2, color: colors[Math.floor(Math.random() * colors.length)], alpha: 0.4 + Math.random() * 0.35 };
+
+      if (theme === "galaxy" || theme === "neon" || theme === "cosmic" || theme === "cyberpunk") {
+        // High-motion neon streams, cosmic stars & fast streaks
+        const isStreak = Math.random() < (theme === "cyberpunk" ? 0.34 : 0.26);
+        const colors = (theme === "neon" || theme === "cyberpunk")
+          ? ["#25f4ee", "#ff2e93", "#a855f7", "#fde047", "#ffffff"]
+          : ["#7ce8ff", "#c084fc", "#fb923c", "#ffe793", "#ffffff"];
+        if (isStreak) {
+          return {
+            kind: "streak",
+            x: randomY ? Math.random() * w : -20 - Math.random() * 80,
+            y: Math.random() * h,
+            vx: 2.4 + Math.random() * 3.2,
+            vy: 0.7 + Math.random() * 1.1,
+            size: 1.6 + Math.random() * 1.6,
+            len: 22 + Math.random() * 34,
+            sway: 0,
+            swaySpeed: 0,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 0.55 + Math.random() * 0.35
+          };
+        }
+        return {
+          kind: "twinkle",
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: 0.14 + Math.random() * 0.22,
+          vy: 0.06 + Math.random() * 0.14,
+          size: 1.3 + Math.random() * 2.4,
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.045 + Math.random() * 0.05,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 0.65
+        };
       }
-      if (theme === "lava") {
-        return { x: Math.random() * w, y, vx: (Math.random() - 0.5) * 0.28, vy: -(0.32 + Math.random() * 0.55), size: 1.8 + Math.random() * 2.6, sway: Math.random() * Math.PI * 2, color: Math.random() < 0.5 ? "#ff6600" : "#ffd54f", alpha: 0.5 + Math.random() * 0.35 };
+
+      if (theme === "egypt") {
+        // Sweeping golden desert wind grains & rising sun sparkles
+        return {
+          kind: Math.random() < 0.4 ? "star" : "sand",
+          x: randomY ? Math.random() * w : -16,
+          y: Math.random() * h,
+          vx: 1.3 + Math.random() * 1.9,
+          vy: -(0.25 + Math.random() * 0.65),
+          size: 1.8 + Math.random() * 2.8,
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.04,
+          rot: 0,
+          vRot: 0.04,
+          color: Math.random() < 0.55 ? "#ffe793" : "#f5b726",
+          alpha: 0.48 + Math.random() * 0.38
+        };
       }
-      if (theme === "galaxy") {
-        return { x: Math.random() * w, y: Math.random() * h, vx: 0, vy: 0, size: 1 + Math.random() * 2, sway: Math.random() * Math.PI * 2, color: Math.random() < 0.5 ? "#ffffff" : "#a470ff", alpha: 0.55, twinkle: true };
+
+      // Classic / Pearl / Dark: radiant royal golden sparkles drifting upward
+      return {
+        kind: Math.random() < 0.4 ? "star" : "bokeh",
+        x: Math.random() * w,
+        y: randomY ? Math.random() * h : h + 14,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: -(0.55 + Math.random() * 0.85),
+        size: 1.8 + Math.random() * 2.8,
+        sway: Math.random() * Math.PI * 2,
+        swaySpeed: 0.032,
+        rot: Math.random() * Math.PI,
+        vRot: 0.03,
+        color: Math.random() < 0.65 ? "#ffe793" : "#7ce8ff",
+        alpha: 0.4 + Math.random() * 0.38
+      };
+    }
+
+    function seedStreams(theme) {
+      streams = [];
+      const w = (canvas && canvas.width) || 400;
+      const h = (canvas && canvas.height) || 760;
+
+      if (theme === "oasis" || theme === "atlantis") {
+        // Rising luminous water current ribbons
+        for (let i = 0; i < 6; i++) {
+          streams.push({
+            type: "water",
+            x: (w / 6) * (i + 0.5),
+            amp: 14 + Math.random() * 16,
+            freq: 0.012 + Math.random() * 0.008,
+            speed: 0.045 + Math.random() * 0.025,
+            phase: Math.random() * Math.PI * 2,
+            width: 2 + Math.random() * 2.5,
+            color: i % 2 === 0 ? "rgba(124, 232, 255, 0.24)" : "rgba(255, 231, 147, 0.16)"
+          });
+        }
+      } else if (theme === "galaxy" || theme === "neon" || theme === "halloween" || theme === "cosmic" || theme === "cyberpunk") {
+        // Flowing neon energy streams
+        const cols = theme === "halloween"
+          ? ["rgba(192,132,252,0.22)", "rgba(255,140,26,0.22)", "rgba(74,222,128,0.16)"]
+          : ["rgba(37,244,238,0.24)", "rgba(192,132,252,0.24)", "rgba(255,46,147,0.18)"];
+        for (let i = 0; i < 5; i++) {
+          streams.push({
+            type: "neon",
+            yBase: (h / 5) * (i + 0.5),
+            amp: 18 + Math.random() * 22,
+            freq: 0.011 + Math.random() * 0.007,
+            speed: 0.04 + Math.random() * 0.03,
+            phase: Math.random() * Math.PI * 2,
+            width: 2 + Math.random() * 2,
+            color: cols[i % cols.length]
+          });
+        }
+      } else if (theme === "candy" || theme === "forest") {
+        // Cascading fairy dust shimmer bands
+        const cols = theme === "forest"
+          ? ["rgba(74,222,128,0.22)", "rgba(253,224,71,0.22)", "rgba(244,114,182,0.2)", "rgba(56,189,248,0.2)"]
+          : ["rgba(255,133,192,0.2)", "rgba(255,227,82,0.18)", "rgba(116,199,255,0.2)"];
+        for (let i = 0; i < 4; i++) {
+          streams.push({
+            type: "fairy",
+            x: (w / 4) * (i + 0.5),
+            amp: 20 + Math.random() * 14,
+            freq: 0.01,
+            speed: 0.035 + Math.random() * 0.02,
+            phase: Math.random() * Math.PI * 2,
+            width: 2.2,
+            color: cols[i % cols.length]
+          });
+        }
       }
-      return { x: Math.random() * w, y, vx: (Math.random() - 0.5) * 0.15, vy: upward ? -0.18 : 0.16, size: 1.5 + Math.random() * 2, sway: Math.random() * Math.PI * 2, color: "#ffe793", alpha: 0.34 + Math.random() * 0.32 };
     }
 
     function seedParticles(theme) {
       particles = [];
-      const count = theme === "galaxy" ? 36 : 18;
+      const countMap = {
+        lava: 56,
+        inferno: 68,
+        galaxy: 64,
+        cosmic: 70,
+        neon: 58,
+        cyberpunk: 66,
+        candy: 52,
+        forest: 62,
+        winter: 58,
+        oasis: 46,
+        atlantis: 60,
+        halloween: 48,
+        egypt: 46
+      };
+      const count = countMap[theme] || 36;
       for (let i = 0; i < count; i++) particles.push(createParticle(theme, true));
+      seedStreams(theme);
+    }
+
+    function drawFourPointStar(x, y, r, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.lineTo(Math.cos(a) * r * 1.5, Math.sin(a) * r * 1.5);
+        ctx.lineTo(Math.cos(a + Math.PI / 4) * r * 0.42, Math.sin(a + Math.PI / 4) * r * 0.42);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawStreams(w, h) {
+      if (!streams.length) return;
+      ctx.save();
+      ctx.lineCap = "round";
+      for (let s = 0; s < streams.length; s++) {
+        const st = streams[s];
+        ctx.strokeStyle = st.color;
+        ctx.lineWidth = st.width;
+        ctx.beginPath();
+        if (st.type === "water" || st.type === "fairy") {
+          const dir = st.type === "water" ? -1 : 1;
+          for (let y = -10; y <= h + 10; y += 22) {
+            const x = st.x + Math.sin(y * st.freq + clock * st.speed * dir + st.phase) * st.amp;
+            if (y === -10) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+        } else {
+          for (let x = -10; x <= w + 10; x += 22) {
+            const y = st.yBase + Math.sin(x * st.freq - clock * st.speed + st.phase) * st.amp;
+            if (x === -10) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     function tick() {
@@ -800,28 +1122,108 @@ window.LUDO_UI = (() => {
         rafId = null;
         return;
       }
+      clock += 1;
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
+      // Volcanic molten glow pulse for Lava & Volcanic Inferno themes
+      if (currentTheme === "lava" || currentTheme === "inferno") {
+        const pulse = 0.14 + Math.sin(clock * 0.045) * 0.06;
+        const grad = ctx.createLinearGradient(0, h, 0, h * 0.58);
+        grad.addColorStop(0, `rgba(255, 72, 0, ${pulse.toFixed(3)})`);
+        grad.addColorStop(1, "rgba(255, 72, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, h * 0.58, w, h * 0.42);
+      }
+
+      drawStreams(w, h);
+
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        p.sway += 0.018;
-        if (p.twinkle) {
-          ctx.globalAlpha = 0.2 + (Math.sin(p.sway) * 0.5 + 0.5) * 0.65;
-        } else {
-          p.x += p.vx + Math.sin(p.sway) * 0.14;
+        p.sway += p.swaySpeed || 0.03;
+
+        if (p.kind === "twinkle") {
+          p.x += p.vx;
           p.y += p.vy;
-          if (p.y > h + 14 || p.y < -14 || p.x > w + 14 || p.x < -14) {
+          if (p.x > w + 8) p.x = -8;
+          if (p.y > h + 8) p.y = -8;
+          ctx.globalAlpha = 0.22 + (Math.sin(p.sway) * 0.5 + 0.5) * 0.72;
+          ctx.fillStyle = p.color;
+          drawFourPointStar(p.x, p.y, p.size, p.sway * 0.3);
+          continue;
+        }
+
+        if (p.kind === "streak") {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x > w + 60 || p.y > h + 60) {
             particles[i] = createParticle(currentTheme, false);
             continue;
           }
           ctx.globalAlpha = p.alpha;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = p.size;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * (p.len * 0.22), p.y - p.vy * (p.len * 0.22));
+          ctx.stroke();
+          continue;
         }
+
+        p.x += p.vx + Math.sin(p.sway) * 0.52;
+        p.y += p.vy;
+        if (p.vRot) p.rot += p.vRot;
+
+        if (p.y > h + 24 || p.y < -24 || p.x > w + 28 || p.x < -28) {
+          particles[i] = createParticle(currentTheme, false);
+          continue;
+        }
+
+        ctx.globalAlpha = p.alpha;
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+
+        if (p.kind === "ember") {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = Math.max(1.2, p.size * 0.6);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * 2.2, p.y - p.vy * (p.trail * 0.35));
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.75, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === "bubble") {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.65)";
+          ctx.beginPath();
+          ctx.arc(p.x - p.size * 0.3, p.y - p.size * 0.3, Math.max(0.8, p.size * 0.26), 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.kind === "star") {
+          drawFourPointStar(p.x, p.y, p.size, p.rot || 0);
+        } else if (p.kind === "flake") {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot || 0);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 1.25;
+          for (let a = 0; a < 3; a++) {
+            const ang = (a * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.moveTo(-Math.cos(ang) * p.size, -Math.sin(ang) * p.size);
+            ctx.lineTo(Math.cos(ang) * p.size, Math.sin(ang) * p.size);
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.globalAlpha = 1;
       rafId = requestAnimationFrame(tick);
@@ -878,11 +1280,66 @@ window.LUDO_UI = (() => {
     { name: "Ludo Emperor", icon: "👑", minWins: 30 }
   ];
 
-  const CUP_ROUNDS = [
-    { round: 1, title: "Quarterfinal", playerCount: 2, difficulty: "easy", rewardCoins: 300 },
-    { round: 2, title: "Semifinal", playerCount: 3, difficulty: "normal", rewardCoins: 500 },
-    { round: 3, title: "Grand Final", playerCount: 4, difficulty: "pro", rewardCoins: 3000, rewardGems: 40 }
+  // ==================== 7-MATCH KINGDOM CUP (5 LEAGUE + SEMIFINAL + GRAND FINAL) ====================
+  const CUP_RIVALS = [
+    { id: "bot_vikram", name: "Raja Vikram", avatar: "🦁" },
+    { id: "bot_meera", name: "Queen Meera", avatar: "👸" },
+    { id: "bot_kabir", name: "Nawab Kabir", avatar: "char_rajni" },
+    { id: "bot_zoya", name: "Princess Zoya", avatar: "🦊" },
+    { id: "bot_aarav", name: "Emperor Aarav", avatar: "char_captain" }
   ];
+
+  const CUP_POINTS_BY_PLACE = [10, 6, 3, 1];
+
+  const CUP_MATCHES = [
+    { match: 1, stage: "league", title: "League Match 1", short: "M1", playerCount: 4, difficulty: "easy", placeCoins: [250, 150, 80, 40] },
+    { match: 2, stage: "league", title: "League Match 2", short: "M2", playerCount: 4, difficulty: "easy", placeCoins: [300, 175, 90, 45] },
+    { match: 3, stage: "league", title: "League Match 3", short: "M3", playerCount: 4, difficulty: "normal", placeCoins: [350, 200, 100, 50] },
+    { match: 4, stage: "league", title: "League Match 4", short: "M4", playerCount: 4, difficulty: "normal", placeCoins: [400, 225, 120, 60] },
+    { match: 5, stage: "league", title: "League Match 5", short: "M5", playerCount: 4, difficulty: "pro", placeCoins: [500, 275, 140, 75] },
+    { match: 6, stage: "semifinal", title: "Semifinal Playoff", short: "SF", playerCount: 4, difficulty: "pro", placeCoins: [800, 500, 1200, 1200] },
+    { match: 7, stage: "final", title: "Grand Final", short: "GF", playerCount: 4, difficulty: "pro", rewardCoins: 5000, rewardGems: 60 }
+  ];
+
+  // ==================== ROYAL & SILVER MYSTERY CHESTS CONFIG ====================
+  const MILESTONE_FRAME_IDS = new Set(["bronze", "silver", "royal_gold"]);
+  const CHEST_CONFIG = {
+    silver: {
+      id: "silver",
+      name: "Silver Mystery Chest",
+      emoji: "🥈",
+      cost: 2500,
+      currency: "coins",
+      drops: [
+        { weight: 45, type: "coins", min: 1000, max: 2500, rarity: "COMMON", rarityClass: "rarity-common", icon: "🪙" },
+        { weight: 25, type: "gems", min: 20, max: 45, rarity: "RARE", rarityClass: "rarity-rare", icon: "💎" },
+        { weight: 15, type: "spins", min: 2, max: 4, rarity: "RARE", rarityClass: "rarity-rare", icon: "🎟️" },
+        { weight: 10, type: "cosmetic_silver", dupeCoins: 3000, rarity: "EPIC", rarityClass: "rarity-epic", icon: "✨" },
+        { weight: 5, type: "combo", coins: 4000, gems: 60, rarity: "LEGENDARY", rarityClass: "rarity-legendary", icon: "🏆" }
+      ]
+    },
+    royal: {
+      id: "royal",
+      name: "Royal Mystery Chest",
+      emoji: "👑",
+      cost: 120,
+      currency: "gems",
+      drops: [
+        { weight: 30, type: "coins", min: 4000, max: 8000, rarity: "RARE", rarityClass: "rarity-rare", icon: "💰" },
+        { weight: 25, type: "gems", min: 60, max: 120, rarity: "RARE", rarityClass: "rarity-rare", icon: "💎" },
+        { weight: 20, type: "cosmetic_royal_item", dupeGems: 150, rarity: "EPIC", rarityClass: "rarity-epic", icon: "🎲" },
+        { weight: 15, type: "cosmetic_royal_theme", dupeGems: 250, rarity: "LEGENDARY", rarityClass: "rarity-legendary", icon: "🎨" },
+        { weight: 10, type: "emperor_jackpot", coins: 10000, gems: 150, spins: 3, rarity: "LEGENDARY", rarityClass: "rarity-legendary", icon: "👑" }
+      ]
+    }
+  };
+
+  function createFreshCupStandings(playerName = "You") {
+    return [
+      { id: "human", name: playerName || "You", avatar: "🤴", isHuman: true, played: 0, wins: 0, pts: 0 },
+      ...CUP_RIVALS.map((r) => ({ id: r.id, name: r.name, avatar: r.avatar, isHuman: false, played: 0, wins: 0, pts: 0 }))
+    ];
+  }
 
   const SPIN_PRIZES = [
     { label: "🪙 200", amount: 200, currency: "coins" },
@@ -965,13 +1422,16 @@ window.LUDO_UI = (() => {
         frames: [],
         emojis: ["classic"],
         bundlesClaimed: [],
-        redeemedCodes: []
+        redeemedCodes: [],
+        chests: { silver: 0, royal: 0 }
       },
       cup: {
         active: false,
+        match: 1,
         round: 1,
         gameType: "quick",
-        humanColor: "blue"
+        humanColor: "blue",
+        standings: createFreshCupStandings("Player_123")
       },
       history: [],
       missions: {
@@ -1017,6 +1477,8 @@ window.LUDO_UI = (() => {
   let deferredInstallPrompt = null;
   let shopReturnScreen = "home-screen";
   let pendingPurchaseAction = null;
+  let isChestAnimating = false;
+  let lastWonChestType = null;
 
   // ==================== AVATAR / PHOTO RENDERER ====================
   function isImageAvatar(val) {
@@ -1148,6 +1610,16 @@ window.LUDO_UI = (() => {
       const rawEmojis = ((parsed.inventory && parsed.inventory.emojis) || []).filter((id) => validEmojiIds.has(id));
       const mergedEmojis = Array.from(new Set(["classic", ...rawEmojis]));
 
+      const rawChests = (parsed.inventory && parsed.inventory.chests) || {};
+      const parsedCup = parsed.cup || {};
+      const cupMatchNum = Math.min(7, Math.max(1, Number(parsedCup.match || parsedCup.round || 1)));
+      const validStandings = Array.isArray(parsedCup.standings) && parsedCup.standings.length === 6
+        ? parsedCup.standings.map((row) => ({
+            ...row,
+            name: row.isHuman ? (mergedProfile.name || "You") : row.name
+          }))
+        : createFreshCupStandings(mergedProfile.name || "You");
+
       const merged = {
         profile: mergedProfile,
         settings: mergedSettings,
@@ -1156,14 +1628,25 @@ window.LUDO_UI = (() => {
           dice: mergedDice,
           frames: mergedFrames,
           emojis: mergedEmojis,
-          bundlesClaimed: Array.isArray(parsed.inventory && parsed.inventory.bundlesClaimed)
-            ? [...parsed.inventory.bundlesClaimed]
-            : [],
-          redeemedCodes: Array.isArray(parsed.inventory && parsed.inventory.redeemedCodes)
-            ? [...parsed.inventory.redeemedCodes]
-            : []
+          bundlesClaimed: Array.from(new Set(Array.isArray(parsed.inventory && parsed.inventory.bundlesClaimed)
+            ? parsed.inventory.bundlesClaimed
+            : [])),
+          redeemedCodes: Array.from(new Set(Array.isArray(parsed.inventory && parsed.inventory.redeemedCodes)
+            ? parsed.inventory.redeemedCodes
+            : [])),
+          chests: {
+            silver: Math.max(0, Number(rawChests.silver) || 0),
+            royal: Math.max(0, Number(rawChests.royal) || 0)
+          }
         },
-        cup: { ...base.cup, ...(parsed.cup || {}) },
+        cup: {
+          active: Boolean(parsedCup.active),
+          match: cupMatchNum,
+          round: cupMatchNum,
+          gameType: parsedCup.gameType === "classic" ? "classic" : "quick",
+          humanColor: ["red", "green", "yellow", "blue"].includes(parsedCup.humanColor) ? parsedCup.humanColor : "blue",
+          standings: validStandings
+        },
         history: Array.isArray(parsed.history) ? parsed.history.slice(0, MAX_HISTORY_ITEMS) : [],
         missions: {
           date: (parsed.missions && parsed.missions.date) || getDateKey(0),
@@ -1706,6 +2189,10 @@ window.LUDO_UI = (() => {
       MUSIC.stop(true);
       THEME_FX.setTheme(appData.settings.theme || "classic");
       THEME_FX.start();
+      if (window.LUDO_GAME && typeof window.LUDO_GAME.syncCustomBoardRect === "function") {
+        requestAnimationFrame(() => window.LUDO_GAME.syncCustomBoardRect());
+        setTimeout(() => window.LUDO_GAME.syncCustomBoardRect(), 80);
+      }
     } else {
       THEME_FX.stop();
       if (window.LUDO_GAME && typeof window.LUDO_GAME.stopWinningAudio === "function") {
@@ -1807,7 +2294,7 @@ window.LUDO_UI = (() => {
     const onResize = () => positionSplashBarToArtwork(artW, artH);
     window.addEventListener("resize", onResize);
 
-    const MIN_DURATION_MS = 3800;
+    const MIN_DURATION_MS = 3400;
     const startedAt = performance.now ? performance.now() : Date.now();
 
     function step() {
@@ -1815,14 +2302,9 @@ window.LUDO_UI = (() => {
       const elapsed = now - startedAt;
       const ratio = Math.min(1, elapsed / MIN_DURATION_MS);
 
-      let pct;
-      if (ratio < 0.88) {
-        pct = Math.floor((ratio / 0.88) * 95);
-      } else if (ratio < 1) {
-        pct = 95 + Math.floor(((ratio - 0.88) / 0.12) * 5);
-      } else {
-        pct = 100;
-      }
+      // Smooth cubic ease-out progress with crisp finish
+      const eased = 1 - Math.pow(1 - ratio, 2.35);
+      const pct = ratio >= 1 ? 100 : Math.min(99, Math.floor(eased * 100));
 
       if (bar) bar.style.width = `${pct}%`;
       if (percent) percent.textContent = `${pct}%`;
@@ -1830,8 +2312,9 @@ window.LUDO_UI = (() => {
       if (ratio < 1) {
         requestAnimationFrame(step);
       } else {
+        if (bar) bar.classList.add("loaded-glow");
         window.removeEventListener("resize", onResize);
-        setTimeout(() => showScreen("home-screen"), 180);
+        setTimeout(() => showScreen("home-screen"), 260);
       }
     }
 
@@ -1948,6 +2431,18 @@ window.LUDO_UI = (() => {
       missionBadge.classList.toggle("hidden", claimable === 0);
     }
 
+    const chests = getChestsInventory();
+    const totalChests = chests.silver + chests.royal;
+    const chestsBadge = document.getElementById("chests-badge");
+    if (chestsBadge) {
+      chestsBadge.textContent = String(totalChests);
+      chestsBadge.classList.toggle("hidden", totalChests <= 0);
+    }
+    const shopChestsSum = document.getElementById("shop-chests-summary");
+    if (shopChestsSum) {
+      shopChestsSum.textContent = `🥈 ${chests.silver} Silver • 👑 ${chests.royal} Royal • Win in Cup or Unlock`;
+    }
+
     updateResumeButton();
   }
 
@@ -1959,10 +2454,12 @@ window.LUDO_UI = (() => {
 
     document.body.classList.remove(
       "theme-classic", "theme-candy", "theme-egypt", "theme-oasis",
-      "theme-halloween", "theme-winter", "theme-pearl",
+      "theme-halloween", "theme-winter", "theme-forest", "theme-cosmic",
+      "theme-atlantis", "theme-cyberpunk", "theme-inferno", "theme-pearl",
       "theme-lava", "theme-galaxy", "theme-neon", "theme-dark"
     );
     document.body.classList.add(`theme-${activeTheme}`);
+    document.body.classList.remove("full-art-board");
 
     document.body.classList.remove(
       "dice-skin-classic", "dice-skin-tricolour", "dice-skin-ruby",
@@ -1982,8 +2479,10 @@ window.LUDO_UI = (() => {
 
     document.body.classList.remove(
       "token-skin-pin", "token-skin-candy", "token-skin-egypt", "token-skin-oasis",
-      "token-skin-halloween", "token-skin-winter", "token-skin-crown",
-      "token-skin-lava", "token-skin-galaxy", "token-skin-gemini", "token-skin-gem"
+      "token-skin-halloween", "token-skin-winter", "token-skin-forest",
+      "token-skin-cosmic", "token-skin-atlantis", "token-skin-cyberpunk",
+      "token-skin-inferno", "token-skin-crown", "token-skin-lava",
+      "token-skin-galaxy", "token-skin-gemini", "token-skin-gem"
     );
     document.body.classList.add(`token-skin-${lockedPieceSkin}`);
 
@@ -2113,9 +2612,11 @@ window.LUDO_UI = (() => {
         piecesRow.appendChild(slot);
       });
       visualEl.appendChild(piecesRow);
-      subtitleEl.textContent = item.isStudio
-        ? "Full HD Studio world background with 4 exclusive matching 3D pieces."
-        : "Board theme with matching colored pieces and ambient effects.";
+      subtitleEl.textContent = item.isAnimated
+        ? "Animated 9:16 Live Canvas Portrait World with 4 exclusive custom 3D tokens."
+        : item.isStudio
+          ? "Full HD Studio world background with 4 exclusive matching 3D pieces."
+          : "Board theme with matching colored pieces and ambient effects.";
     } else if (category === "dice") {
       const fallbackCube = buildRotating3DDicePreview(item);
       visualEl.appendChild(fallbackCube);
@@ -2270,8 +2771,8 @@ window.LUDO_UI = (() => {
         if (item.isStudio) {
           thumb.style.backgroundImage = `url("./assets/${item.id}/bg.webp"), ${item.bg}`;
           const hdTag = document.createElement("span");
-          hdTag.className = "lk-hd-tag";
-          hdTag.textContent = "HD";
+          hdTag.className = item.isAnimated ? "lk-hd-tag live-tag" : "lk-hd-tag";
+          hdTag.textContent = item.isAnimated ? "LIVE 3D" : "HD";
           thumb.appendChild(hdTag);
         } else {
           thumb.style.background = item.bg;
@@ -2425,10 +2926,59 @@ window.LUDO_UI = (() => {
     openShopScreen(tab, fromId);
   }
 
+  // TESTING MODE: Set to false before public release to lock Shop back to INR pricing
+  const SHOP_FREE_TEST_MODE = true;
+
   function handlePaidShopTap(itemName, priceInr) {
     UI_SFX.tap();
     vibrate(14);
     showToast(`${itemName} (₹${priceInr}) — Payments coming soon! Use a Redeem Code above.`);
+  }
+
+  function claimFreeShopBundle(b) {
+    if (!b || isBundleOwned(b)) return;
+    grantBundleRewards(b);
+    saveData();
+    applySettingsUI();
+    renderHomeUI();
+    renderShopScreen();
+    if (document.getElementById("themes-screen") && document.getElementById("themes-screen").classList.contains("active")) {
+      renderThemesScreen();
+    }
+    UI_SFX.reward();
+    FX.launchConfetti(90);
+    FX.launchFireworks(2);
+    vibrate([25, 30, 50]);
+    showToast(`FREE Claimed: ${b.title}! 🎁`);
+  }
+
+  function claimFreeShopCombo(combo) {
+    if (!combo) return;
+    appData.profile.coins += combo.coins;
+    appData.profile.gems += combo.gems;
+    saveData();
+    renderHomeUI();
+    renderShopScreen();
+    UI_SFX.reward();
+    FX.launchConfetti(65);
+    FX.launchFireworks(1);
+    vibrate([20, 25, 40]);
+    showToast(`+${combo.coins.toLocaleString("en-IN")} 🪙 & +${combo.gems} 💎 Added FREE!`);
+  }
+
+  function claimFreeShopCurrency(pack, isGems) {
+    if (!pack) return;
+    if (isGems) appData.profile.gems += pack.amount;
+    else appData.profile.coins += pack.amount;
+    saveData();
+    renderHomeUI();
+    renderShopScreen();
+    UI_SFX.reward();
+    FX.launchConfetti(50);
+    vibrate(20);
+    showToast(isGems
+      ? `+${pack.amount.toLocaleString("en-IN")} 💎 Diamonds Added FREE!`
+      : `+${pack.amount.toLocaleString("en-IN")} 🪙 Coins Added FREE!`);
   }
 
   function isBundleOwned(b) {
@@ -2457,7 +3007,7 @@ window.LUDO_UI = (() => {
 
         const top = document.createElement("div");
         top.className = "bundle-top";
-        top.innerHTML = `<span class="bundle-title">${b.title}</span><span class="bundle-tag">${b.tag}</span>`;
+        top.innerHTML = `<span class="bundle-title">${b.title}</span><span class="bundle-tag">${SHOP_FREE_TEST_MODE ? "FREE" : b.tag}</span>`;
 
         const mid = document.createElement("div");
         mid.className = "bundle-mid";
@@ -2476,7 +3026,9 @@ window.LUDO_UI = (() => {
         itemsCol.className = "bundle-items";
         const cosLines = (b.cosmeticLines || []).map((line) => `<span>${line}</span>`).join("");
         const currLine = `<span>🪙 +${b.coins.toLocaleString("en-IN")} Coins • 💎 +${b.gems} Diamonds</span>`;
-        const priceMeta = `<div class="bundle-price-line"><span class="bundle-price-old">Worth ₹${b.mrpInr}</span><span>One-Time Offer</span></div>`;
+        const priceMeta = SHOP_FREE_TEST_MODE
+          ? `<div class="bundle-price-line"><span class="bundle-price-old">₹${b.priceInr}</span><span>Free Testing Offer</span></div>`
+          : `<div class="bundle-price-line"><span class="bundle-price-old">Worth ₹${b.mrpInr}</span><span>One-Time Offer</span></div>`;
         itemsCol.innerHTML = cosLines + currLine + priceMeta;
 
         mid.appendChild(thumb);
@@ -2488,6 +3040,10 @@ window.LUDO_UI = (() => {
           btn.className = "shop-btn equipped";
           btn.textContent = "Owned ✓";
           btn.disabled = true;
+        } else if (SHOP_FREE_TEST_MODE) {
+          btn.className = "shop-btn free-claim";
+          btn.textContent = "Claim FREE 🎁";
+          btn.addEventListener("click", () => claimFreeShopBundle(b));
         } else {
           btn.className = "shop-btn bundle-inr";
           btn.textContent = `Buy Offer • ₹${b.priceInr}`;
@@ -2509,7 +3065,7 @@ window.LUDO_UI = (() => {
 
         const tag = document.createElement("span");
         tag.className = "shop-pack-tag";
-        tag.textContent = combo.tag;
+        tag.textContent = SHOP_FREE_TEST_MODE ? "FREE" : combo.tag;
 
         const preview = document.createElement("div");
         preview.className = "shop-preview";
@@ -2526,9 +3082,15 @@ window.LUDO_UI = (() => {
 
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "shop-btn paid-inr";
-        btn.textContent = `Buy • ₹${combo.priceInr}`;
-        btn.addEventListener("click", () => handlePaidShopTap(combo.name, combo.priceInr));
+        if (SHOP_FREE_TEST_MODE) {
+          btn.className = "shop-btn free-claim";
+          btn.textContent = "Claim FREE ⚡";
+          btn.addEventListener("click", () => claimFreeShopCombo(combo));
+        } else {
+          btn.className = "shop-btn paid-inr";
+          btn.textContent = `Buy • ₹${combo.priceInr}`;
+          btn.addEventListener("click", () => handlePaidShopTap(combo.name, combo.priceInr));
+        }
 
         card.appendChild(tag);
         card.appendChild(preview);
@@ -2540,7 +3102,8 @@ window.LUDO_UI = (() => {
       return;
     }
 
-    const packs = activeShopTab === "gems" ? SHOP_GEMS : SHOP_COINS;
+    const isGems = activeShopTab === "gems";
+    const packs = isGems ? SHOP_GEMS : SHOP_COINS;
     packs.forEach((pack) => {
       const card = document.createElement("div");
       card.className = "shop-card";
@@ -2560,9 +3123,15 @@ window.LUDO_UI = (() => {
 
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "shop-btn paid-inr";
-      btn.textContent = `Buy • ₹${pack.priceInr}`;
-      btn.addEventListener("click", () => handlePaidShopTap(pack.name, pack.priceInr));
+      if (SHOP_FREE_TEST_MODE) {
+        btn.className = "shop-btn free-claim";
+        btn.textContent = "Claim FREE 🎁";
+        btn.addEventListener("click", () => claimFreeShopCurrency(pack, isGems));
+      } else {
+        btn.className = "shop-btn paid-inr";
+        btn.textContent = `Buy • ₹${pack.priceInr}`;
+        btn.addEventListener("click", () => handlePaidShopTap(pack.name, pack.priceInr));
+      }
 
       card.appendChild(preview);
       card.appendChild(name);
@@ -2643,6 +3212,16 @@ window.LUDO_UI = (() => {
     if (reward.spinTickets > 0) {
       appData.profile.spinTickets = (appData.profile.spinTickets || 0) + Number(reward.spinTickets);
       parts.push(`+${Number(reward.spinTickets)} Spins 🎟️`);
+    }
+    if (reward.silverChests > 0) {
+      const ch = getChestsInventory();
+      ch.silver += Number(reward.silverChests);
+      parts.push(`+${Number(reward.silverChests)} Silver Chest 🥈`);
+    }
+    if (reward.royalChests > 0) {
+      const ch = getChestsInventory();
+      ch.royal += Number(reward.royalChests);
+      parts.push(`+${Number(reward.royalChests)} Royal Chest 👑`);
     }
     if (reward.theme && THEMES_CATALOG.some((t) => t.id === reward.theme)) {
       if (!appData.inventory.themes.includes(reward.theme)) appData.inventory.themes.push(reward.theme);
@@ -2933,19 +3512,447 @@ window.LUDO_UI = (() => {
     showToast(`Claimed: ${reward.label}!`);
   }
 
-  // ==================== KINGDOM CUP ====================
-  function openCupModal() {
-    const cup = appData.cup;
-    const round = Math.min(3, Math.max(1, cup.round || 1));
+  // ==================== MYSTERY CHESTS ENGINE (ROYAL & SILVER) ====================
+  const CHEST_ASSETS = {
+    silver: { closed: "./assets/chests/silver-closed.webp", open: "./assets/chests/silver-open.webp", fallbackEmoji: "🥈" },
+    royal: { closed: "./assets/chests/royal-closed.webp", open: "./assets/chests/royal-open.webp", fallbackEmoji: "👑" }
+  };
 
-    for (let r = 1; r <= 3; r++) {
-      const stage = document.getElementById(`cup-stage-${r}`);
-      if (!stage) continue;
-      stage.classList.toggle("done", cup.active && r < round);
-      stage.classList.toggle("current", r === round);
+  function bindChestArtFallbacks() {
+    document.querySelectorAll(".chest-art-img").forEach((img) => {
+      if (img.dataset.boundError) return;
+      img.dataset.boundError = "1";
+      img.addEventListener("error", () => {
+        const box = img.closest(".chest-visual-icon");
+        img.remove();
+        if (box && box.dataset.fallback) {
+          box.textContent = box.dataset.fallback;
+        }
+      });
+    });
+    const animImg = document.getElementById("chest-anim-img");
+    if (animImg && !animImg.dataset.boundError) {
+      animImg.dataset.boundError = "1";
+      animImg.addEventListener("error", () => {
+        animImg.classList.add("hidden");
+        const em = document.getElementById("chest-anim-emoji");
+        if (em) em.classList.remove("hidden");
+      });
+    }
+  }
+
+  function setChestAnimArt(chestType, state) {
+    const asset = CHEST_ASSETS[chestType] || CHEST_ASSETS.silver;
+    const animImg = document.getElementById("chest-anim-img");
+    const animEmoji = document.getElementById("chest-anim-emoji");
+    const targetSrc = state === "open" ? asset.open : asset.closed;
+    if (animEmoji) animEmoji.textContent = asset.fallbackEmoji;
+    if (animImg) {
+      animImg.classList.remove("hidden");
+      if (animEmoji) animEmoji.classList.add("hidden");
+      animImg.src = targetSrc;
+    }
+  }
+
+  function getChestsInventory() {
+    if (!appData.inventory.chests || typeof appData.inventory.chests !== "object") {
+      appData.inventory.chests = { silver: 0, royal: 0 };
+    }
+    appData.inventory.chests.silver = Math.max(0, Number(appData.inventory.chests.silver) || 0);
+    appData.inventory.chests.royal = Math.max(0, Number(appData.inventory.chests.royal) || 0);
+    return appData.inventory.chests;
+  }
+
+  function addChest(chestType, count = 1) {
+    const ch = getChestsInventory();
+    if (chestType === "royal") ch.royal += count;
+    else ch.silver += count;
+    saveData();
+    renderHomeUI();
+  }
+
+  function renderChestsModal() {
+    const ch = getChestsInventory();
+    const coinsEl = document.getElementById("chests-coins");
+    const gemsEl = document.getElementById("chests-gems");
+    if (coinsEl) coinsEl.textContent = appData.profile.coins.toLocaleString("en-IN");
+    if (gemsEl) gemsEl.textContent = appData.profile.gems.toLocaleString("en-IN");
+
+    const silverCountEl = document.getElementById("chest-count-silver");
+    const royalCountEl = document.getElementById("chest-count-royal");
+    if (silverCountEl) silverCountEl.textContent = `Owned: ${ch.silver}`;
+    if (royalCountEl) royalCountEl.textContent = `Owned: ${ch.royal}`;
+
+    const openSilverBtn = document.getElementById("btn-open-silver-chest");
+    const openRoyalBtn = document.getElementById("btn-open-royal-chest");
+    if (openSilverBtn) {
+      openSilverBtn.classList.toggle("hidden", ch.silver <= 0);
+      openSilverBtn.textContent = `Open Silver Chest (${ch.silver}) 🔓`;
+    }
+    if (openRoyalBtn) {
+      openRoyalBtn.classList.toggle("hidden", ch.royal <= 0);
+      openRoyalBtn.textContent = `Open Royal Chest (${ch.royal}) 🔓`;
+    }
+  }
+
+  function openChestsModal() {
+    isChestAnimating = false;
+    const selectView = document.getElementById("chests-select-view");
+    const openStage = document.getElementById("chest-open-stage");
+    if (selectView) selectView.classList.remove("hidden");
+    if (openStage) openStage.classList.add("hidden");
+    bindChestArtFallbacks();
+    renderChestsModal();
+    openModal("modal-chests");
+  }
+
+  function randIntRange(min, max) {
+    return Math.floor(min + Math.random() * (max - min + 1));
+  }
+
+  function pickWeightedDrop(drops) {
+    const total = drops.reduce((sum, d) => sum + d.weight, 0);
+    let roll = Math.random() * total;
+    for (const d of drops) {
+      roll -= d.weight;
+      if (roll <= 0) return d;
+    }
+    return drops[0];
+  }
+
+  function rollChestReward(chestType) {
+    const cfg = CHEST_CONFIG[chestType] || CHEST_CONFIG.silver;
+    const drop = pickWeightedDrop(cfg.drops);
+
+    if (drop.type === "coins") {
+      const amt = Math.round(randIntRange(drop.min, drop.max) / 50) * 50;
+      appData.profile.coins += amt;
+      return {
+        rarity: drop.rarity,
+        rarityClass: drop.rarityClass,
+        icon: drop.icon,
+        title: `+${amt.toLocaleString("en-IN")} Coins`,
+        sub: "Credited straight to your Coin balance!"
+      };
     }
 
-    document.getElementById("cup-options-box").classList.toggle("hidden", cup.active && round > 1);
+    if (drop.type === "gems") {
+      const amt = randIntRange(drop.min, drop.max);
+      appData.profile.gems += amt;
+      return {
+        rarity: drop.rarity,
+        rarityClass: drop.rarityClass,
+        icon: drop.icon,
+        title: `+${amt} Diamonds`,
+        sub: "Credited straight to your Diamond stash!"
+      };
+    }
+
+    if (drop.type === "spins") {
+      const amt = randIntRange(drop.min, drop.max);
+      appData.profile.spinTickets = (appData.profile.spinTickets || 0) + amt;
+      return {
+        rarity: drop.rarity,
+        rarityClass: drop.rarityClass,
+        icon: drop.icon,
+        title: `+${amt} Lucky Spin Tickets`,
+        sub: "Use them on the Lucky Spin Wheel anytime!"
+      };
+    }
+
+    if (drop.type === "combo") {
+      appData.profile.coins += drop.coins;
+      appData.profile.gems += drop.gems;
+      return {
+        rarity: drop.rarity,
+        rarityClass: drop.rarityClass,
+        icon: drop.icon,
+        title: `+${drop.coins.toLocaleString("en-IN")} Coins & +${drop.gems} 💎`,
+        sub: "Silver Chest Jackpot Combo!"
+      };
+    }
+
+    if (drop.type === "emperor_jackpot") {
+      appData.profile.coins += drop.coins;
+      appData.profile.gems += drop.gems;
+      appData.profile.spinTickets = (appData.profile.spinTickets || 0) + drop.spins;
+      return {
+        rarity: drop.rarity,
+        rarityClass: drop.rarityClass,
+        icon: drop.icon,
+        title: `+${drop.coins.toLocaleString("en-IN")} 🪙 + ${drop.gems} 💎 + ${drop.spins} 🎟️`,
+        sub: "Emperor Jackpot Unlocked!"
+      };
+    }
+
+    if (drop.type === "cosmetic_silver") {
+      const pool = [];
+      DICE_CATALOG.forEach((d) => {
+        if (d.price > 0 && d.currency === "coins" && !appData.inventory.dice.includes(d.id)) {
+          pool.push({ cat: "dice", item: d, icon: "🎲", label: `${d.name} Dice` });
+        }
+      });
+      FRAMES_CATALOG.forEach((f) => {
+        if (!MILESTONE_FRAME_IDS.has(f.id) && f.currency === "coins" && !appData.inventory.frames.includes(f.id)) {
+          pool.push({ cat: "frames", item: f, icon: "🖼️", label: `${f.name} Frame` });
+        }
+      });
+      EMOJI_PACKS.forEach((e) => {
+        if (e.price > 0 && !appData.inventory.emojis.includes(e.id)) {
+          pool.push({ cat: "emojis", item: e, icon: "😎", label: `${e.name} Emojis` });
+        }
+      });
+
+      if (pool.length > 0) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        appData.inventory[pick.cat].push(pick.item.id);
+        return {
+          rarity: drop.rarity,
+          rarityClass: drop.rarityClass,
+          icon: pick.icon,
+          title: pick.label,
+          sub: "New cosmetic unlocked! Equip it anytime in Themes."
+        };
+      }
+
+      appData.profile.coins += drop.dupeCoins;
+      return {
+        rarity: drop.rarity,
+        rarityClass: drop.rarityClass,
+        icon: "🪙",
+        title: `+${drop.dupeCoins.toLocaleString("en-IN")} Coins`,
+        sub: "Duplicate Protection: All Silver cosmetics already owned!"
+      };
+    }
+
+    if (drop.type === "cosmetic_royal_item") {
+      const pool = [];
+      DICE_CATALOG.forEach((d) => {
+        if (d.isHD && !appData.inventory.dice.includes(d.id)) {
+          pool.push({ cat: "dice", item: d, icon: "🎲", label: `${d.name} 3D HD Dice` });
+        }
+      });
+      FRAMES_CATALOG.forEach((f) => {
+        if (!MILESTONE_FRAME_IDS.has(f.id) && !appData.inventory.frames.includes(f.id)) {
+          pool.push({ cat: "frames", item: f, icon: "🖼️", label: `${f.name} Frame` });
+        }
+      });
+
+      if (pool.length > 0) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        appData.inventory[pick.cat].push(pick.item.id);
+        return {
+          rarity: drop.rarity,
+          rarityClass: drop.rarityClass,
+          icon: pick.icon,
+          title: pick.label,
+          sub: "Exclusive Royal Chest unlock! Equip it in Themes."
+        };
+      }
+
+      appData.profile.gems += drop.dupeGems;
+      return {
+        rarity: drop.rarity,
+        rarityClass: drop.rarityClass,
+        icon: "💎",
+        title: `+${drop.dupeGems} Diamonds`,
+        sub: "Duplicate Protection: All Royal Dice & Frames already owned!"
+      };
+    }
+
+    if (drop.type === "cosmetic_royal_theme") {
+      const unownedThemes = THEMES_CATALOG.filter((t) => t.price > 0 && !t.isAnimated && !appData.inventory.themes.includes(t.id));
+      if (unownedThemes.length > 0) {
+        const pick = unownedThemes[Math.floor(Math.random() * unownedThemes.length)];
+        appData.inventory.themes.push(pick.id);
+        return {
+          rarity: drop.rarity,
+          rarityClass: drop.rarityClass,
+          icon: "🎨",
+          title: `${pick.name} Theme`,
+          sub: "Full world theme + matching pieces unlocked!"
+        };
+      }
+
+      appData.profile.gems += drop.dupeGems;
+      return {
+        rarity: drop.rarity,
+        rarityClass: drop.rarityClass,
+        icon: "💎",
+        title: `+${drop.dupeGems} Diamonds`,
+        sub: "Duplicate Protection: All Themes already owned!"
+      };
+    }
+
+    appData.profile.coins += 1500;
+    return {
+      rarity: "RARE",
+      rarityClass: "rarity-rare",
+      icon: "🪙",
+      title: "+1,500 Coins",
+      sub: "Bonus treasure added!"
+    };
+  }
+
+  function triggerChestOpening(chestType, useOwned = true) {
+    if (isChestAnimating) return;
+    const cfg = CHEST_CONFIG[chestType] || CHEST_CONFIG.silver;
+    const ch = getChestsInventory();
+
+    if (useOwned) {
+      if ((chestType === "royal" ? ch.royal : ch.silver) <= 0) {
+        UI_SFX.error();
+        showToast(`No ${cfg.name}s in inventory!`);
+        return;
+      }
+      if (chestType === "royal") ch.royal -= 1;
+      else ch.silver -= 1;
+    } else {
+      const balKey = cfg.currency === "gems" ? "gems" : "coins";
+      if (appData.profile[balKey] < cfg.cost) {
+        UI_SFX.error();
+        vibrate([30, 40, 30]);
+        showToast(`Not enough ${balKey}! Check Shop or win chests in Kingdom Cup.`);
+        return;
+      }
+      appData.profile[balKey] -= cfg.cost;
+    }
+
+    isChestAnimating = true;
+    const reward = rollChestReward(chestType);
+    saveData();
+    renderHomeUI();
+    if (document.getElementById("shop-screen") && document.getElementById("shop-screen").classList.contains("active")) renderShopScreen();
+    if (document.getElementById("themes-screen") && document.getElementById("themes-screen").classList.contains("active")) renderThemesScreen();
+
+    bindChestArtFallbacks();
+    const selectView = document.getElementById("chests-select-view");
+    const openStage = document.getElementById("chest-open-stage");
+    const animBox = document.getElementById("chest-anim-box");
+    const animStatus = document.getElementById("chest-anim-status");
+    const rewardCard = document.getElementById("chest-reward-card");
+
+    if (selectView) selectView.classList.add("hidden");
+    if (openStage) {
+      openStage.classList.remove("hidden", "chest-burst-active", "chest-opened-state", "stage-royal", "stage-silver");
+      openStage.classList.add(chestType === "royal" ? "stage-royal" : "stage-silver");
+    }
+    if (rewardCard) rewardCard.classList.add("hidden");
+    setChestAnimArt(chestType, "closed");
+    if (animStatus) {
+      animStatus.classList.remove("hidden");
+      animStatus.textContent = `Unlocking ${cfg.name}...`;
+    }
+    if (animBox) {
+      animBox.classList.remove("hidden", "chest-popped", "chest-shaking", "chest-open-reveal");
+      void animBox.offsetWidth;
+      animBox.classList.add("chest-shaking");
+    }
+
+    UI_SFX.spinStart();
+    vibrate([25, 45, 30, 45, 40]);
+
+    setTimeout(() => {
+      setChestAnimArt(chestType, "open");
+      if (animBox) {
+        animBox.classList.remove("chest-shaking", "chest-popped");
+        void animBox.offsetWidth;
+        animBox.classList.add("chest-open-reveal");
+      }
+      if (openStage) openStage.classList.add("chest-opened-state");
+      if (openStage) openStage.classList.add("chest-burst-active");
+      if (animStatus) animStatus.classList.add("hidden");
+
+      const rarEl = document.getElementById("chest-reward-rarity");
+      const icoEl = document.getElementById("chest-reward-icon");
+      const titEl = document.getElementById("chest-reward-title");
+      const subEl = document.getElementById("chest-reward-sub");
+
+      if (rarEl) {
+        rarEl.textContent = `${reward.rarity} DROP`;
+        rarEl.className = `chest-rarity-pill ${reward.rarityClass}`;
+      }
+      if (icoEl) icoEl.textContent = reward.icon;
+      if (titEl) titEl.textContent = reward.title;
+      if (subEl) subEl.textContent = reward.sub;
+      if (rewardCard) rewardCard.classList.remove("hidden");
+
+      UI_SFX.reward();
+      FX.launchConfetti(chestType === "royal" ? 150 : 95);
+      FX.launchFireworks(chestType === "royal" ? 4 : 2);
+      vibrate([30, 35, 70]);
+      renderChestsModal();
+      isChestAnimating = false;
+    }, 1450);
+  }
+
+  // ==================== 7-MATCH KINGDOM CUP (LEAGUE + PLAYOFFS) ====================
+  function ensureCupStandings() {
+    if (!appData.cup) {
+      appData.cup = cloneDefaults().cup;
+    }
+    if (!Array.isArray(appData.cup.standings) || appData.cup.standings.length !== 6) {
+      appData.cup.standings = createFreshCupStandings(appData.profile.name || "You");
+    } else {
+      const humanRow = appData.cup.standings.find((r) => r.isHuman);
+      if (humanRow) humanRow.name = appData.profile.name || "You";
+    }
+    return appData.cup.standings;
+  }
+
+  function getSortedCupStandings() {
+    const standings = ensureCupStandings();
+    return [...standings].sort((a, b) => {
+      if (b.pts !== a.pts) return b.pts - a.pts;
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      return a.isHuman ? -1 : b.isHuman ? 1 : 0;
+    });
+  }
+
+  function resetCupState() {
+    appData.cup.active = false;
+    appData.cup.match = 1;
+    appData.cup.round = 1;
+    appData.cup.standings = createFreshCupStandings(appData.profile.name || "You");
+    saveData();
+  }
+
+  function renderCupStandingsTable() {
+    const tbody = document.getElementById("cup-standings-body");
+    if (!tbody) return;
+    const sorted = getSortedCupStandings();
+    tbody.innerHTML = "";
+    sorted.forEach((row, idx) => {
+      const tr = document.createElement("tr");
+      tr.className = (row.isHuman ? "cup-row-you" : "") + (idx < 4 ? " cup-row-qual" : "");
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td class="left-align">${row.isHuman ? "⭐ " : ""}${row.name}</td>
+        <td>${row.played}</td>
+        <td>${row.wins}</td>
+        <td><strong>${row.pts}</strong></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function openCupModal() {
+    const cup = appData.cup;
+    ensureCupStandings();
+    const matchNum = Math.min(7, Math.max(1, Number(cup.match || cup.round || 1)));
+    cup.match = matchNum;
+    cup.round = matchNum;
+
+    for (let m = 1; m <= 7; m++) {
+      const node = document.getElementById(`cup-node-${m}`);
+      if (!node) continue;
+      node.classList.toggle("done", cup.active && m < matchNum);
+      node.classList.toggle("current", m === matchNum);
+    }
+
+    renderCupStandingsTable();
+
+    document.getElementById("cup-options-box").classList.toggle("hidden", cup.active && matchNum > 1);
     document.querySelectorAll("#cup-game-type .choice-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.cuptype === cup.gameType);
     });
@@ -2953,43 +3960,79 @@ window.LUDO_UI = (() => {
       dot.classList.toggle("active", dot.dataset.color === (cup.humanColor || "blue"));
     });
 
-    const roundInfo = CUP_ROUNDS[round - 1];
+    const matchInfo = CUP_MATCHES[matchNum - 1] || CUP_MATCHES[0];
     const startBtn = document.getElementById("btn-cup-start");
     const resetBtn = document.getElementById("btn-cup-reset");
     const note = document.getElementById("cup-status-note");
+    const chestCountSpan = document.getElementById("cup-chests-count");
+    const ch = getChestsInventory();
+    if (chestCountSpan) chestCountSpan.textContent = String(ch.silver + ch.royal);
 
-    if (cup.active && round > 1) {
-      note.textContent = `You reached ${roundInfo.title}! Beat ${roundInfo.playerCount - 1} ${roundInfo.difficulty.toUpperCase()} bots to advance.`;
-      startBtn.textContent = `Play Round ${round}: ${roundInfo.title} 🏆`;
-      resetBtn.classList.remove("hidden");
+    if (cup.active && matchNum > 1) {
+      if (matchNum <= 5) {
+        const sorted = getSortedCupStandings();
+        const myRank = sorted.findIndex((r) => r.isHuman) + 1;
+        note.textContent = `League Standings: #${myRank} of 6 • Finish Top 4 after Match 5 to reach Playoffs!`;
+        startBtn.textContent = `Play Match ${matchNum}/7: ${matchInfo.title} 🏆`;
+      } else if (matchNum === 6) {
+        note.textContent = "Playoffs Unlocked! Finish 1st or 2nd in the Semifinal to reach the Grand Final!";
+        startBtn.textContent = "Play Match 6/7: Semifinal Playoff 🔥";
+      } else {
+        note.textContent = "Grand Final! Beat 3 Pro finalists to lift the Cup & win a Royal Mystery Chest!";
+        startBtn.textContent = "Play Match 7/7: GRAND FINAL 👑";
+      }
+      if (resetBtn) resetBtn.classList.remove("hidden");
     } else {
-      note.textContent = "Win 3 knockout rounds in a row to lift the Kingdom Cup!";
-      startBtn.textContent = "Start Round 1: Quarterfinal 🏆";
-      resetBtn.classList.add("hidden");
+      note.textContent = "Play 5 League Matches (Top 4 qualify), then conquer Semifinal & Grand Final!";
+      startBtn.textContent = "Start Match 1/7: League Stage 🏆";
+      if (resetBtn) resetBtn.classList.add("hidden");
     }
 
     openModal("modal-cup");
   }
 
+  function pickCupOpponentsForMatch(matchNum) {
+    const sorted = getSortedCupStandings();
+    if (matchNum >= 6) {
+      // Top 3 rivals from league standings enter Playoffs / Grand Final
+      return sorted.filter((r) => !r.isHuman).slice(0, 3);
+    }
+    // Rotate through the 5 rivals across League Matches 1..5
+    const startIdx = (matchNum - 1) % CUP_RIVALS.length;
+    const picked = [];
+    for (let i = 0; i < 3; i++) {
+      picked.push(CUP_RIVALS[(startIdx + i) % CUP_RIVALS.length]);
+    }
+    return picked;
+  }
+
   function launchCupRound() {
     const cup = appData.cup;
+    ensureCupStandings();
+    if (!cup.active) {
+      cup.standings = createFreshCupStandings(appData.profile.name || "You");
+      cup.match = 1;
+      cup.round = 1;
+    }
     cup.active = true;
-    const round = Math.min(3, Math.max(1, cup.round || 1));
-    const roundDef = CUP_ROUNDS[round - 1];
+    const matchNum = Math.min(7, Math.max(1, Number(cup.match || cup.round || 1)));
+    const matchDef = CUP_MATCHES[matchNum - 1] || CUP_MATCHES[0];
     saveData();
 
     const humanColor = cup.humanColor || "blue";
-    const activeColors = window.BOARD_DATA.getActiveColors(roundDef.playerCount, humanColor);
-    const botNames = ["Computer 2", "Computer 3", "Computer 4"];
+    const activeColors = window.BOARD_DATA.getActiveColors(matchDef.playerCount, humanColor);
+    const chosenRivals = pickCupOpponentsForMatch(matchNum);
     const players = {};
     let botIdx = 0;
 
     activeColors.forEach((color) => {
       const isHuman = color === humanColor;
+      const rival = !isHuman ? (chosenRivals[botIdx++] || CUP_RIVALS[0]) : null;
       players[color] = {
-        name: isHuman ? appData.profile.name : botNames[botIdx++] || `Computer ${botIdx + 1}`,
-        avatar: isHuman ? getActiveAvatarValue() : "🤖",
+        name: isHuman ? appData.profile.name : rival.name,
+        avatar: isHuman ? getActiveAvatarValue() : rival.avatar,
         frame: isHuman ? (appData.settings.frame || "none") : "none",
+        cupRivalId: isHuman ? "human" : rival.id,
         isBot: !isHuman
       };
     });
@@ -2997,12 +4040,12 @@ window.LUDO_UI = (() => {
     launchMatch({
       mode: "vs-bot",
       gameType: cup.gameType || "quick",
-      difficulty: roundDef.difficulty,
+      difficulty: matchDef.difficulty,
       isCup: true,
-      cupRound: round,
-      cupTitle: roundDef.title,
+      cupRound: matchNum,
+      cupTitle: matchDef.title,
       isTeam2v2: false,
-      playerCount: roundDef.playerCount,
+      playerCount: matchDef.playerCount,
       stake: 0,
       pot: 0,
       activeColors,
@@ -3236,6 +4279,7 @@ window.LUDO_UI = (() => {
       prog.className = "mission-progress-text";
       prog.textContent = item.rewardFrame ? `${current} / ${item.target} Wins` : `${current} / ${item.target}`;
 
+      const frameAlreadyOwned = Boolean(item.rewardFrame && appData.inventory.frames.includes(item.rewardFrame));
       const btn = document.createElement("button");
       btn.type = "button";
       if (claimed) {
@@ -3244,7 +4288,9 @@ window.LUDO_UI = (() => {
         btn.disabled = true;
       } else if (ready) {
         btn.className = "mission-claim-btn";
-        btn.textContent = item.rewardFrame ? "Unlock & Claim" : "Claim";
+        btn.textContent = item.rewardFrame
+          ? (frameAlreadyOwned ? "Claim Bonus" : "Unlock & Claim")
+          : "Claim";
         btn.addEventListener("click", () => claimMissionReward(isDaily, item));
       } else {
         btn.className = "mission-claim-btn locked";
@@ -3267,12 +4313,15 @@ window.LUDO_UI = (() => {
     if (item.currency === "gems") appData.profile.gems += item.reward;
     else appData.profile.coins += item.reward;
 
-    if (item.rewardFrame && !appData.inventory.frames.includes(item.rewardFrame)) {
+    const frameAlreadyOwned = Boolean(item.rewardFrame && appData.inventory.frames.includes(item.rewardFrame));
+    if (item.rewardFrame && !frameAlreadyOwned) {
       appData.inventory.frames.push(item.rewardFrame);
       if (!appData.settings.frame || appData.settings.frame === "none") {
         appData.settings.frame = item.rewardFrame;
       }
     }
+    // Guarantee zero duplicates across inventory arrays
+    appData.inventory.frames = Array.from(new Set(appData.inventory.frames));
 
     saveData();
     applySettingsUI();
@@ -3284,7 +4333,11 @@ window.LUDO_UI = (() => {
     FX.launchFireworks(item.rewardFrame ? 2 : 1);
     vibrate([25, 30, 45]);
     const bonusText = `${item.currency === "gems" ? "💎" : "🪙"} +${item.reward}`;
-    showToast(item.rewardFrame ? `Unlocked ${item.rewardFrameName} & ${bonusText}! 🏆` : `Claimed ${bonusText}!`);
+    if (item.rewardFrame && frameAlreadyOwned) {
+      showToast(`${item.rewardFrameName} already owned — claimed ${bonusText}! 🛡️`);
+    } else {
+      showToast(item.rewardFrame ? `Unlocked ${item.rewardFrameName} & ${bonusText}! 🏆` : `Claimed ${bonusText}!`);
+    }
   }
 
   function spendGems(amount) {
@@ -3313,7 +4366,7 @@ window.LUDO_UI = (() => {
       const tIdx = btn.dataset.stier !== undefined ? Number(btn.dataset.stier) : idx;
       const val = tiers[tIdx] ?? 0;
       btn.dataset.stake = String(val);
-      btn.textContent = val === 0 ? "Free" : (val >= 1000 && val % 1000 === 0 ? `🪙 ${val / 1000}K` : `🪙 ${val}`);
+      btn.textContent = formatStakeChipLabel(val);
       btn.classList.toggle("active", tIdx === setupState.stakeTier);
     });
   }
@@ -3656,43 +4709,141 @@ window.LUDO_UI = (() => {
         coinsEarned = stake > 0 ? 0 : 75;
       }
     } else if (isCup) {
-      const round = cupRound || appData.cup.round || 1;
-      const roundDef = CUP_ROUNDS[round - 1] || CUP_ROUNDS[0];
+      const matchNum = Math.min(7, Math.max(1, Number(cupRound || appData.cup.match || 1)));
+      const matchDef = CUP_MATCHES[matchNum - 1] || CUP_MATCHES[0];
+      const standings = ensureCupStandings();
+      lastWonChestType = null;
 
-      if (humanWonFirst) {
-        if (round < 3) {
-          coinsEarned = roundDef.rewardCoins;
+      if (matchNum <= 5) {
+        // League Match (1..5): Award points to all 4 participants + simulate resting 2 rivals
+        const playedNames = new Set();
+        rankings.forEach((entry, idx) => {
+          const pts = CUP_POINTS_BY_PLACE[idx] || 1;
+          const row = entry.isBot
+            ? standings.find((r) => !r.isHuman && r.name === entry.name)
+            : standings.find((r) => r.isHuman);
+          if (row) {
+            row.played += 1;
+            if (idx === 0) row.wins += 1;
+            row.pts += pts;
+            playedNames.add(row.id);
+          }
+        });
+
+        // Resting 2 league rivals play a side skirmish so every team stays at equal matches played
+        const resting = standings.filter((r) => !playedNames.has(r.id));
+        resting.forEach((r) => {
+          const simPlace = Math.floor(Math.random() * 4);
+          r.played += 1;
+          if (simPlace === 0) r.wins += 1;
+          r.pts += CUP_POINTS_BY_PLACE[simPlace] || 3;
+        });
+
+        const placeCoins = matchDef.placeCoins || [300, 175, 90, 45];
+        coinsEarned = placeCoins[Math.min(3, Math.max(0, humanPlace - 1))] || 50;
+        const ptsGained = CUP_POINTS_BY_PLACE[Math.min(3, Math.max(0, humanPlace - 1))] || 1;
+
+        if (matchNum < 5) {
           appData.cup.active = true;
-          appData.cup.round = round + 1;
-          titleText = `Cleared ${roundDef.title}! 🎉`;
-          subText = `Advanced to Round ${round + 1}: ${CUP_ROUNDS[round].title}!`;
+          appData.cup.match = matchNum + 1;
+          appData.cup.round = matchNum + 1;
+          titleText = `Match ${matchNum}/7 Complete (+${ptsGained} Pts)`;
+          subText = `Finished #${humanPlace} • Next: League Match ${matchNum + 1} of 5`;
           winNextAction = "cup-next";
-          if (playAgainBtn) playAgainBtn.textContent = `Play ${CUP_ROUNDS[round].title} 🏆`;
-          FX.launchConfetti(110);
-          FX.launchFireworks(3);
+          if (playAgainBtn) playAgainBtn.textContent = `Match ${matchNum + 1}/7 🏆`;
+          if (humanPlace <= 2) { FX.launchConfetti(95); FX.launchFireworks(2); }
         } else {
-          coinsEarned = roundDef.rewardCoins;
-          gemsEarned = roundDef.rewardGems || 40;
-          appData.profile.cupsWon = (appData.profile.cupsWon || 0) + 1;
-          appData.cup.active = false;
-          appData.cup.round = 1;
-          trackEvent("cup", 1);
-          titleText = "🏆 KINGDOM CUP CHAMPION!";
-          subText = "You conquered all 3 knockout rounds!";
+          // End of League Stage (after Match 5): Top 4 qualify for Semifinal Playoff!
+          const sorted = getSortedCupStandings();
+          const myRank = sorted.findIndex((r) => r.isHuman) + 1;
+          if (myRank <= 4) {
+            appData.cup.active = true;
+            appData.cup.match = 6;
+            appData.cup.round = 6;
+            titleText = `QUALIFIED FOR PLAYOFFS! (#${myRank}) 🔥`;
+            subText = "Top 4 League Finish! Advance to Match 6: Semifinal Playoff.";
+            winNextAction = "cup-next";
+            if (playAgainBtn) playAgainBtn.textContent = "Play Semifinal 🏆";
+            FX.launchConfetti(140);
+            FX.launchFireworks(3);
+          } else {
+            const myRow = sorted.find((r) => r.isHuman);
+            const bonus = myRow && myRow.pts >= 18 ? 400 : 150;
+            coinsEarned += bonus;
+            resetCupState();
+            titleText = `League Finished #${myRank} of 6`;
+            subText = "Needed Top 4 to enter Playoffs. Keep grinding & try again!";
+            winNextAction = "cup-restart";
+            if (playAgainBtn) playAgainBtn.textContent = "New Cup 🏆";
+            FX.launchConfetti(35);
+          }
+        }
+      } else if (matchNum === 6) {
+        // Match 6: Semifinal Playoff — Top 2 advance to Grand Final!
+        if (humanPlace <= 2) {
+          coinsEarned = humanPlace === 1 ? 800 : 500;
+          appData.cup.active = true;
+          appData.cup.match = 7;
+          appData.cup.round = 7;
+          titleText = "GRAND FINAL QUALIFIED! 👑";
+          subText = `Finished #${humanPlace} in Semifinal • 1 Match away from Royal Chest!`;
+          winNextAction = "cup-next";
+          if (playAgainBtn) playAgainBtn.textContent = "Play Grand Final 👑";
+          FX.launchConfetti(150);
+          FX.launchFireworks(4);
+        } else {
+          // Semifinalist Tiered Reward: 1,200 Coins + Silver Mystery Chest!
+          coinsEarned = 1200;
+          addChest("silver", 1);
+          lastWonChestType = "silver";
+          resetCupState();
+          titleText = "🥉 Semifinalist Finish!";
+          subText = "Tiered Reward: +1,200 Coins & 1 Silver Mystery Chest 🥈!";
           winNextAction = "cup-restart";
           if (playAgainBtn) playAgainBtn.textContent = "New Cup 🏆";
-          FX.launchConfetti(180);
-          FX.launchFireworks(5);
+          FX.launchConfetti(90);
+          FX.launchFireworks(2);
         }
       } else {
-        coinsEarned = 75;
-        appData.cup.active = false;
-        appData.cup.round = 1;
-        titleText = `Eliminated in ${roundDef.title}`;
-        subText = "Better luck next tournament!";
-        winNextAction = "cup-restart";
-        if (playAgainBtn) playAgainBtn.textContent = "Retry Cup 🏆";
-        FX.launchConfetti(35);
+        // Match 7: Grand Final — Tiered Rewards!
+        if (humanPlace === 1) {
+          coinsEarned = 5000;
+          gemsEarned = 60;
+          addChest("royal", 1);
+          lastWonChestType = "royal";
+          appData.profile.cupsWon = (appData.profile.cupsWon || 0) + 1;
+          resetCupState();
+          trackEvent("cup", 1);
+          titleText = "🏆 KINGDOM CUP CHAMPION!";
+          subText = "Conquered all 7 matches! Won 👑 Royal Mystery Chest!";
+          winNextAction = "cup-restart";
+          if (playAgainBtn) playAgainBtn.textContent = "New Cup 🏆";
+          FX.launchConfetti(200);
+          FX.launchFireworks(6);
+        } else if (humanPlace === 2) {
+          coinsEarned = 2500;
+          gemsEarned = 25;
+          addChest("silver", 1);
+          lastWonChestType = "silver";
+          resetCupState();
+          titleText = "🥈 Kingdom Cup Runner-Up!";
+          subText = "Grand Final 2nd Place! Won 🥈 Silver Mystery Chest!";
+          winNextAction = "cup-restart";
+          if (playAgainBtn) playAgainBtn.textContent = "New Cup 🏆";
+          FX.launchConfetti(130);
+          FX.launchFireworks(3);
+        } else {
+          coinsEarned = 1500;
+          addChest("silver", 1);
+          lastWonChestType = "silver";
+          resetCupState();
+          titleText = `🎖️ Grand Finalist (#${humanPlace})`;
+          subText = "Reached Match 7! Won 🥈 Silver Mystery Chest!";
+          winNextAction = "cup-restart";
+          if (playAgainBtn) playAgainBtn.textContent = "New Cup 🏆";
+          FX.launchConfetti(95);
+          FX.launchFireworks(2);
+        }
       }
     } else if (mode === "online") {
       const isMulti = payoutMode === "multi" && rankings.length >= 3;
@@ -3736,7 +4887,7 @@ window.LUDO_UI = (() => {
     }
 
     const modeLabel = isCup
-      ? `🏆 Cup Round ${cupRound || 1}`
+      ? `🏆 Cup Match ${cupRound || 1}/7`
       : mode === "online"
         ? "🌐 Online Match"
         : isTeam2v2
@@ -3823,13 +4974,31 @@ window.LUDO_UI = (() => {
     });
 
     const rewardPill = document.getElementById("win-coins-earned");
+    const chestLabel = lastWonChestType === "royal"
+      ? " + 👑 Royal Chest!"
+      : lastWonChestType === "silver"
+        ? " + 🥈 Silver Chest!"
+        : "";
     if (gemsEarned > 0) {
-      rewardPill.textContent = `+${coinsEarned.toLocaleString("en-IN")} Coins & +${gemsEarned} Gems! 🏆`;
+      rewardPill.textContent = `+${coinsEarned.toLocaleString("en-IN")} 🪙 & +${gemsEarned} 💎${chestLabel}`;
     } else if (coinsEarned > 0) {
-      rewardPill.textContent = `+${coinsEarned.toLocaleString("en-IN")} Coins Earned! 🪙`;
+      rewardPill.textContent = `+${coinsEarned.toLocaleString("en-IN")} Coins${chestLabel || " Earned! 🪙"}`;
     } else {
       rewardPill.textContent = "Stake Lost — Better Luck Next Time!";
     }
+
+    const winChestBtn = document.getElementById("btn-win-open-chest");
+    if (winChestBtn) {
+      if (isCup && lastWonChestType) {
+        winChestBtn.classList.remove("hidden");
+        winChestBtn.textContent = lastWonChestType === "royal"
+          ? "👑 Open Your Royal Mystery Chest!"
+          : "🥈 Open Your Silver Mystery Chest!";
+      } else {
+        winChestBtn.classList.add("hidden");
+      }
+    }
+    if (!isCup) lastWonChestType = null;
 
     openModal("modal-win");
   }
@@ -3930,6 +5099,67 @@ window.LUDO_UI = (() => {
       closeModal("modal-play-picker");
       openCupModal();
     });
+
+    // Mystery Chests Launchers & Actions
+    const homeChestsBtn = document.getElementById("btn-open-chests");
+    if (homeChestsBtn) homeChestsBtn.addEventListener("click", openChestsModal);
+    const shopChestsBtn = document.getElementById("btn-shop-open-chests");
+    if (shopChestsBtn) shopChestsBtn.addEventListener("click", openChestsModal);
+    const cupChestsBtn = document.getElementById("btn-cup-open-chests");
+    if (cupChestsBtn) {
+      cupChestsBtn.addEventListener("click", () => {
+        closeModal("modal-cup");
+        openChestsModal();
+      });
+    }
+    const winChestBtn = document.getElementById("btn-win-open-chest");
+    if (winChestBtn) {
+      winChestBtn.addEventListener("click", () => {
+        if (window.LUDO_GAME && typeof window.LUDO_GAME.stopWinningAudio === "function") {
+          window.LUDO_GAME.stopWinningAudio();
+        }
+        closeModal("modal-win");
+        renderHomeUI();
+        showScreen("home-screen");
+        openChestsModal();
+      });
+    }
+    const openSilverBtn = document.getElementById("btn-open-silver-chest");
+    if (openSilverBtn) openSilverBtn.addEventListener("click", () => triggerChestOpening("silver", true));
+    const buySilverBtn = document.getElementById("btn-buy-silver-chest");
+    if (buySilverBtn) {
+      buySilverBtn.addEventListener("click", () => {
+        openBuyConfirm({
+          title: "Unlock Silver Mystery Chest?",
+          desc: "Open a Silver Mystery Chest with Coins, Diamonds, Spin Tickets or a Rare Cosmetic!",
+          priceText: "🪙 2,500",
+          onConfirm: () => triggerChestOpening("silver", false)
+        });
+      });
+    }
+    const openRoyalBtn = document.getElementById("btn-open-royal-chest");
+    if (openRoyalBtn) openRoyalBtn.addEventListener("click", () => triggerChestOpening("royal", true));
+    const buyRoyalBtn = document.getElementById("btn-buy-royal-chest");
+    if (buyRoyalBtn) {
+      buyRoyalBtn.addEventListener("click", () => {
+        openBuyConfirm({
+          title: "Unlock Royal Mystery Chest?",
+          desc: "Open a Royal Mystery Chest for Mega Vaults, HD 3D Dice, Store Frames or Studio Themes!",
+          priceText: "💎 120",
+          onConfirm: () => triggerChestOpening("royal", false)
+        });
+      });
+    }
+    const collectChestBtn = document.getElementById("btn-chest-collect");
+    if (collectChestBtn) {
+      collectChestBtn.addEventListener("click", () => {
+        const selectView = document.getElementById("chests-select-view");
+        const openStage = document.getElementById("chest-open-stage");
+        if (openStage) openStage.classList.add("hidden");
+        if (selectView) selectView.classList.remove("hidden");
+        renderChestsModal();
+      });
+    }
 
     // Full-Screen 4-Tab Customization Screen
     document.getElementById("btn-open-themes").addEventListener("click", () => openThemesScreen("themes"));
@@ -4052,11 +5282,9 @@ window.LUDO_UI = (() => {
     });
     document.getElementById("btn-cup-start").addEventListener("click", launchCupRound);
     document.getElementById("btn-cup-reset").addEventListener("click", () => {
-      appData.cup.active = false;
-      appData.cup.round = 1;
-      saveData();
+      resetCupState();
       openCupModal();
-      showToast("Kingdom Cup reset to Round 1.");
+      showToast("Kingdom Cup reset to Match 1.");
     });
 
     // Lucky Spin Wheel & Extra Spins
@@ -4431,7 +5659,7 @@ window.LUDO_UI = (() => {
 
     document.querySelectorAll(".modal-overlay").forEach((overlay) => {
       overlay.addEventListener("click", (e) => {
-        if (e.target === overlay && overlay.id !== "modal-win" && !(overlay.id === "modal-spin" && isSpinning)) {
+        if (e.target === overlay && overlay.id !== "modal-win" && !(overlay.id === "modal-spin" && isSpinning) && !(overlay.id === "modal-chests" && isChestAnimating)) {
           if (overlay.id === "modal-online" && window.LUDO_ONLINE && typeof window.LUDO_ONLINE.closeOnlineModal === "function") {
             window.LUDO_ONLINE.closeOnlineModal();
             return;
@@ -4482,6 +5710,7 @@ window.LUDO_UI = (() => {
     if (openOverlays.length > 0) {
       const topOverlay = openOverlays[openOverlays.length - 1];
       if (topOverlay.id === "modal-spin" && isSpinning) return;
+      if (topOverlay.id === "modal-chests" && isChestAnimating) return;
       if (topOverlay.id === "modal-win") {
         if (window.LUDO_GAME && typeof window.LUDO_GAME.stopWinningAudio === "function") {
           window.LUDO_GAME.stopWinningAudio();

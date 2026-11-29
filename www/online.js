@@ -67,13 +67,16 @@ window.LUDO_ONLINE = (() => {
 
   // Quick mode (2 tokens) entry stakes are exactly HALF of Classic mode (4 tokens)
   const ONLINE_STAKE_TIERS = {
-    classic: [0, 100, 500, 1000],
-    quick: [0, 50, 250, 500]
+    classic: [0, 100, 500, 1000, 5000],
+    quick: [0, 50, 250, 500, 2500]
   };
 
   function formatStakeChip(val) {
     if (!val || val <= 0) return "Free";
-    if (val >= 1000 && val % 1000 === 0) return `🪙 ${val / 1000}K`;
+    if (val >= 1000) {
+      const k = val / 1000;
+      return `🪙 ${Number.isInteger(k) ? k : Number(k.toFixed(1))}K`;
+    }
     return `🪙 ${val.toLocaleString("en-IN")}`;
   }
 

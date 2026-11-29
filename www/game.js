@@ -499,16 +499,125 @@ window.LUDO_GAME = (() => {
     };
   }
 
-  // ==================== BOARD ROTATION (HUMAN ALWAYS BOTTOM-LEFT) ====================
+  // ==================== BOARD ROTATION & CUSTOM-PATH THEME ENGINE ====================
+  const customThemeAspectCache = {};
+
+  function getActiveThemeId() {
+    return getSettings().theme || "classic";
+  }
+
+  function getActiveCustomThemeMap() {
+    // Keep Online Multiplayer on standard 52-tile rules so cross-theme online rooms never desync
+    if (state && state.mode === "online") return null;
+    const activeTheme = getActiveThemeId();
+    return BD.getCustomThemeMap ? BD.getCustomThemeMap(activeTheme) : null;
+  }
+
+  function getBoardRules() {
+    const map = getActiveCustomThemeMap();
+    if (map) {
+      return {
+        themeId: getActiveThemeId(),
+        trackLength: map.trackLength,
+        maxTrackStep: map.maxTrackStep,
+        homeStartStep: map.homeStartStep,
+        finalStep: map.finalStep,
+        center: map.center ? { left: map.center[0], top: map.center[1] } : { left: 50, top: 50 }
+      };
+    }
+    return {
+      themeId: "classic",
+      trackLength: 52,
+      maxTrackStep: 50,
+      homeStartStep: 51,
+      finalStep: BD.FINAL_STEP,
+      center: { left: 50, top: 50 }
+    };
+  }
+
+  let customBoardResizeObserver = null;
+
+  function ensureCustomThemeAspect(themeId, map) {
+    if (!map || !map.imgUrl || customThemeAspectCache[themeId]) return;
+    customThemeAspectCache[themeId] = map.imgAspect || (558 / 1000);
+    const probe = new Image();
+    probe.onload = () => {
+      if (probe.naturalWidth > 0 && probe.naturalHeight > 0) {
+        customThemeAspectCache[themeId] = probe.naturalWidth / probe.naturalHeight;
+        syncCustomBoardRect();
+      }
+    };
+    probe.src = map.imgUrl;
+  }
+
+  function syncCustomBoardRect() {
+    const board = document.getElementById("ludo-board");
+    const screen = document.getElementById("game-screen");
+    if (!board || !screen) return;
+    const map = getActiveCustomThemeMap();
+    if (!map) {
+      document.body.classList.remove("custom-path-board");
+      board.style.position = "";
+      board.style.left = "";
+      board.style.top = "";
+      board.style.width = "";
+      board.style.height = "";
+      return;
+    }
+
+    const themeId = getActiveThemeId();
+    ensureCustomThemeAspect(themeId, map);
+
+    document.body.classList.add("custom-path-board");
+
+    // Measure #game-screen client box directly — identical containing block to .theme-bg-motion
+    const W = screen.clientWidth || window.innerWidth;
+    const H = screen.clientHeight || window.innerHeight;
+    if (W < 20 || H < 20) return;
+
+    const imgAspect = customThemeAspectCache[themeId] || map.imgAspect || (558 / 1000);
+    let renderW, renderH, offsetX, offsetY;
+    if (W / H > imgAspect) {
+      renderW = W;
+      renderH = W / imgAspect;
+      offsetX = 0;
+      offsetY = (H - renderH) / 2;
+    } else {
+      renderH = H;
+      renderW = H * imgAspect;
+      offsetX = (W - renderW) / 2;
+      offsetY = 0;
+    }
+
+    const b = map.box;
+    board.style.position = "absolute";
+    board.style.left = `${offsetX + b.x0 * renderW}px`;
+    board.style.top = `${offsetY + b.y0 * renderH}px`;
+    board.style.width = `${(b.x1 - b.x0) * renderW}px`;
+    board.style.height = `${(b.y1 - b.y0) * renderH}px`;
+
+    if (!customBoardResizeObserver && typeof ResizeObserver !== "undefined") {
+      customBoardResizeObserver = new ResizeObserver(() => syncCustomBoardRect());
+      customBoardResizeObserver.observe(screen);
+    }
+  }
+
+  window.addEventListener("resize", syncCustomBoardRect);
+
   function computeBoardRotation() {
+    if (getActiveCustomThemeMap()) {
+      rotQuarter = 0;
+      return;
+    }
     let targetBottomLeftColor = "blue";
     if (state.mode === "online" && state.localColor) {
       targetBottomLeftColor = state.localColor;
     } else if (state.mode === "vs-bot") {
-      const humanColor = state.activeColors.find((c) => state.players[c] && !state.players[c].isBot);
-      if (humanColor) targetBottomLeftColor = humanColor;
-    } else if (state.activeColors.length > 0) {
-      targetBottomLeftColor = state.activeColors[0];
+      const human = state.activeColors.find((c) => state.players[c] && !state.players[c].isBot);
+      if (human) targetBottomLeftColor = human;
+    } else {
+      // Pass & Play: put player 1 in Bottom-Left
+      targetBottomLeftColor = state.activeColors[0] || "blue";
     }
     const baseIdx = BASE_CORNER_INDEX[targetBottomLeftColor] ?? 3;
     rotQuarter = (3 - baseIdx + 4) % 4;
@@ -528,17 +637,30 @@ window.LUDO_GAME = (() => {
 
   function rotatePercentPos(pos) {
     if (!pos) return { left: 50, top: 50 };
-    if (rotQuarter === 1) return { left: 100 - pos.top, top: pos.left };
-    if (rotQuarter === 2) return { left: 100 - pos.left, top: 100 - pos.top };
-    if (rotQuarter === 3) return { left: pos.top, top: 100 - pos.left };
-    return { left: pos.left, top: pos.top };
+    let x = pos.left;
+    let y = pos.top;
+    for (let i = 0; i < rotQuarter; i++) {
+      const nx = 100 - y;
+      const ny = x;
+      x = nx;
+      y = ny;
+    }
+    return { left: x, top: y };
   }
 
   function getRotatedTokenPos(color, idx, step) {
+    const map = getActiveCustomThemeMap();
+    if (map) {
+      return BD.getCustomTokenPercentPosition(getActiveThemeId(), color, idx, step);
+    }
     return rotatePercentPos(BD.getTokenPercentPosition(color, idx, step));
   }
 
   function getRotatedTrackPos(globalTrackIdx) {
+    const map = getActiveCustomThemeMap();
+    if (map) {
+      return BD.getCustomTrackPercentPosition(getActiveThemeId(), globalTrackIdx);
+    }
     return rotatePercentPos(BD.getTrackPercentPosition(globalTrackIdx));
   }
 
@@ -1245,13 +1367,14 @@ window.LUDO_GAME = (() => {
 
     const seenTargets = new Set();
 
+    const rules = getBoardRules();
     movableIndices.forEach((idx) => {
       const currentStep = state.tokens[ctrlColor][idx];
       const targetStep = currentStep === -1 ? 0 : currentStep + diceValue;
-      if (targetStep < 0 || targetStep > BD.FINAL_STEP) return;
+      if (targetStep < 0 || targetStep > rules.finalStep) return;
 
-      const pos = targetStep === BD.FINAL_STEP
-        ? { left: 50, top: 50 }
+      const pos = targetStep === rules.finalStep
+        ? rules.center
         : getRotatedTokenPos(ctrlColor, idx, targetStep);
 
       const key = `${Math.round(pos.left * 10)}_${Math.round(pos.top * 10)}`;
@@ -1380,10 +1503,19 @@ window.LUDO_GAME = (() => {
   }
 
   // ==================== BUILD ROTATED 15x15 BOARD DOM ====================
+  function renderCustomThemeMarkers() {
+    // Untouched 3D artwork mode: remove any overlay markers/boxes so ONLY the painted theme + tokens show
+    const board = document.getElementById("ludo-board");
+    if (!board) return;
+    board.querySelectorAll(".lk-custom-path-markers").forEach((n) => n.remove());
+  }
+
   function buildBoardDOM() {
     const board = document.getElementById("ludo-board");
     if (!board) return;
     board.innerHTML = "";
+    syncCustomBoardRect();
+    renderCustomThemeMarkers();
 
     // 4 Corner Yards Placed at Rotated Positions + Clean Yard Labels
     BD.COLORS.forEach((color) => {
@@ -1640,12 +1772,13 @@ window.LUDO_GAME = (() => {
     const ctrlColor = turnColor ? getControlledColor(turnColor) : null;
     const movableSet = new Set(movableIndices);
 
+    const rules = getBoardRules();
     const cellGroups = {};
     state.activeColors.forEach((color) => {
       state.tokens[color].forEach((step, idx) => {
-        if (step < 0 || step >= BD.FINAL_STEP) return;
-        const key = step <= 50
-          ? `track_${BD.getGlobalTrackIndex(color, step)}`
+        if (step < 0 || step >= rules.finalStep) return;
+        const key = step <= rules.maxTrackStep
+          ? `track_${BD.getThemeGlobalTrackIndex(rules.themeId, color, step)}`
           : `home_${color}_${step}`;
         if (!cellGroups[key]) cellGroups[key] = [];
         cellGroups[key].push({ color, idx });
@@ -1669,9 +1802,9 @@ window.LUDO_GAME = (() => {
         let offsetY = 0;
         let scale = 1;
 
-        if (step >= 0 && step < BD.FINAL_STEP) {
-          const key = step <= 50
-            ? `track_${BD.getGlobalTrackIndex(color, step)}`
+        if (step >= 0 && step < rules.finalStep) {
+          const key = step <= rules.maxTrackStep
+            ? `track_${BD.getThemeGlobalTrackIndex(rules.themeId, color, step)}`
             : `home_${color}_${step}`;
           const group = cellGroups[key] || [];
           if (group.length > 1) {
@@ -1687,7 +1820,7 @@ window.LUDO_GAME = (() => {
         el.style.left = `${pos.left + offsetX}%`;
         el.style.top = `${pos.top + offsetY}%`;
 
-        const isFinished = step === BD.FINAL_STEP;
+        const isFinished = step === rules.finalStep;
         const canLocalControl =
           state.mode === "online"
             ? isLocalOnlineHumanTurn()
@@ -1758,11 +1891,12 @@ window.LUDO_GAME = (() => {
 
   // ==================== RULE ENGINE ====================
   function getMovableTokenIndices(color, diceValue) {
+    const rules = getBoardRules();
     const valid = [];
     state.tokens[color].forEach((step, idx) => {
       if (step === -1 && diceValue === 6) {
         valid.push(idx);
-      } else if (step >= 0 && step < BD.FINAL_STEP && step + diceValue <= BD.FINAL_STEP) {
+      } else if (step >= 0 && step < rules.finalStep && step + diceValue <= rules.finalStep) {
         valid.push(idx);
       }
     });
@@ -1770,7 +1904,8 @@ window.LUDO_GAME = (() => {
   }
 
   function hasPlayerFinished(color) {
-    return state.tokens[color].every((step) => step === BD.FINAL_STEP);
+    const rules = getBoardRules();
+    return state.tokens[color].every((step) => step === rules.finalStep);
   }
 
   function getTotalProgress(color) {
@@ -1778,46 +1913,49 @@ window.LUDO_GAME = (() => {
   }
 
   function countThreatsAtTile(myColor, targetGlobalIdx) {
-    if (targetGlobalIdx < 0 || BD.SAFE_TRACK_INDICES.has(targetGlobalIdx)) return 0;
+    const rules = getBoardRules();
+    if (targetGlobalIdx < 0 || BD.isThemeSafeGlobalIndex(rules.themeId, targetGlobalIdx)) return 0;
 
     let threats = 0;
     for (const oppColor of state.activeColors) {
       if (oppColor === myColor || isTeammate(myColor, oppColor) || state.finishedOrder.includes(oppColor)) continue;
       for (const oppStep of state.tokens[oppColor]) {
-        if (oppStep < 0 || oppStep > 50) continue;
-        const oppGlobal = BD.getGlobalTrackIndex(oppColor, oppStep);
-        const dist = (targetGlobalIdx - oppGlobal + 52) % 52;
-        if (dist >= 1 && dist <= 6 && oppStep + dist <= 50) threats += 1;
+        if (oppStep < 0 || oppStep > rules.maxTrackStep) continue;
+        const oppGlobal = BD.getThemeGlobalTrackIndex(rules.themeId, oppColor, oppStep);
+        const dist = (targetGlobalIdx - oppGlobal + rules.trackLength) % rules.trackLength;
+        if (dist >= 1 && dist <= 6 && oppStep + dist <= rules.maxTrackStep) threats += 1;
       }
     }
     return threats;
   }
 
   function countStrikeTargetsAhead(myColor, myNewStep) {
-    if (myNewStep < 0 || myNewStep > 50) return 0;
-    const myGlobal = BD.getGlobalTrackIndex(myColor, myNewStep);
+    const rules = getBoardRules();
+    if (myNewStep < 0 || myNewStep > rules.maxTrackStep) return 0;
+    const myGlobal = BD.getThemeGlobalTrackIndex(rules.themeId, myColor, myNewStep);
     let targets = 0;
 
     for (const oppColor of state.activeColors) {
       if (oppColor === myColor || isTeammate(myColor, oppColor) || state.finishedOrder.includes(oppColor)) continue;
       for (const oppStep of state.tokens[oppColor]) {
-        if (oppStep < 0 || oppStep > 50 || BD.isSafeStep(oppColor, oppStep)) continue;
-        const oppGlobal = BD.getGlobalTrackIndex(oppColor, oppStep);
-        const dist = (oppGlobal - myGlobal + 52) % 52;
-        if (dist >= 1 && dist <= 6 && myNewStep + dist <= 50) targets += 1;
+        if (oppStep < 0 || oppStep > rules.maxTrackStep || BD.isThemeSafeStep(rules.themeId, oppColor, oppStep)) continue;
+        const oppGlobal = BD.getThemeGlobalTrackIndex(rules.themeId, oppColor, oppStep);
+        const dist = (oppGlobal - myGlobal + rules.trackLength) % rules.trackLength;
+        if (dist >= 1 && dist <= 6 && myNewStep + dist <= rules.maxTrackStep) targets += 1;
       }
     }
     return targets;
   }
 
   function wouldCaptureOpponent(myColor, targetStep) {
-    if (targetStep < 0 || targetStep > 50 || BD.isSafeStep(myColor, targetStep)) return false;
-    const targetGlobal = BD.getGlobalTrackIndex(myColor, targetStep);
+    const rules = getBoardRules();
+    if (targetStep < 0 || targetStep > rules.maxTrackStep || BD.isThemeSafeStep(rules.themeId, myColor, targetStep)) return false;
+    const targetGlobal = BD.getThemeGlobalTrackIndex(rules.themeId, myColor, targetStep);
 
     for (const oppColor of state.activeColors) {
       if (oppColor === myColor || isTeammate(myColor, oppColor) || state.finishedOrder.includes(oppColor)) continue;
       for (const oppStep of state.tokens[oppColor]) {
-        if (oppStep >= 0 && oppStep <= 50 && BD.getGlobalTrackIndex(oppColor, oppStep) === targetGlobal) return true;
+        if (oppStep >= 0 && oppStep <= rules.maxTrackStep && BD.getThemeGlobalTrackIndex(rules.themeId, oppColor, oppStep) === targetGlobal) return true;
       }
     }
     return false;
@@ -1827,12 +1965,13 @@ window.LUDO_GAME = (() => {
   function chooseBotMove(color, movableIndices, diceValue, forceSmart = false) {
     if (movableIndices.length === 1) return movableIndices[0];
 
+    const rules = getBoardRules();
     const diff = forceSmart ? "normal" : state.difficulty;
     if (diff === "easy" && Math.random() < 0.48) {
       return movableIndices[Math.floor(Math.random() * movableIndices.length)];
     }
 
-    const activeOnBoard = state.tokens[color].filter((s) => s >= 0 && s < BD.FINAL_STEP).length;
+    const activeOnBoard = state.tokens[color].filter((s) => s >= 0 && s < rules.finalStep).length;
     let bestIdx = movableIndices[0];
     let bestScore = -Infinity;
 
@@ -1841,20 +1980,20 @@ window.LUDO_GAME = (() => {
       const newStep = currentStep === -1 ? 0 : currentStep + diceValue;
       let score = 0;
 
-      if (newStep === BD.FINAL_STEP) score += diff === "pro" ? 160 : 135;
+      if (newStep === rules.finalStep) score += diff === "pro" ? 160 : 135;
       if (wouldCaptureOpponent(color, newStep)) score += diff === "pro" ? 145 : diff === "easy" ? 70 : 115;
-      if (currentStep <= 50 && newStep >= 51 && newStep < BD.FINAL_STEP) score += diff === "pro" ? 85 : 62;
+      if (currentStep <= rules.maxTrackStep && newStep >= rules.homeStartStep && newStep < rules.finalStep) score += diff === "pro" ? 85 : 62;
       if (currentStep === -1) score += activeOnBoard === 0 ? 95 : diff === "pro" ? 56 : 45;
-      if (newStep <= 50 && BD.isSafeStep(color, newStep)) score += diff === "pro" ? 60 : 45;
-      if (diff === "pro" && currentStep >= 0 && currentStep <= 50 && BD.isSafeStep(color, currentStep)) score -= 18;
+      if (newStep <= rules.maxTrackStep && BD.isThemeSafeStep(rules.themeId, color, newStep)) score += diff === "pro" ? 60 : 45;
+      if (diff === "pro" && currentStep >= 0 && currentStep <= rules.maxTrackStep && BD.isThemeSafeStep(rules.themeId, color, currentStep)) score -= 18;
 
       if (diff !== "easy") {
-        if (currentStep >= 0 && currentStep <= 50) {
-          const curThreats = countThreatsAtTile(color, BD.getGlobalTrackIndex(color, currentStep));
+        if (currentStep >= 0 && currentStep <= rules.maxTrackStep) {
+          const curThreats = countThreatsAtTile(color, BD.getThemeGlobalTrackIndex(rules.themeId, color, currentStep));
           if (curThreats > 0) score += (diff === "pro" ? 72 : 54) * curThreats;
         }
-        if (newStep >= 0 && newStep <= 50) {
-          const newThreats = countThreatsAtTile(color, BD.getGlobalTrackIndex(color, newStep));
+        if (newStep >= 0 && newStep <= rules.maxTrackStep) {
+          const newThreats = countThreatsAtTile(color, BD.getThemeGlobalTrackIndex(rules.themeId, color, newStep));
           if (newThreats > 0) {
             const progressPenalty = diff === "pro" ? newStep * 0.65 : 0;
             score -= (diff === "pro" ? 52 : 36) * newThreats + progressPenalty;
@@ -1942,19 +2081,21 @@ window.LUDO_GAME = (() => {
 
   // ==================== ANTI-DROUGHT FAIR DICE BALANCER ====================
   function isStuckWithNoActiveTokens(ctrlColor) {
+    const rules = getBoardRules();
     const toks = state.tokens && state.tokens[ctrlColor];
     if (!Array.isArray(toks)) return false;
     const hasYardToken = toks.some((s) => s === -1);
-    const hasBoardToken = toks.some((s) => s >= 0 && s < BD.FINAL_STEP);
+    const hasBoardToken = toks.some((s) => s >= 0 && s < rules.finalStep);
     return hasYardToken && !hasBoardToken;
   }
 
   function hasOpponentAdvancedFar(turnColor) {
+    const halfTrack = Math.floor(getBoardRules().trackLength / 2);
     for (const c of state.activeColors) {
       if (c === turnColor) continue;
       const toks = state.tokens && state.tokens[c];
       if (!Array.isArray(toks)) continue;
-      if (toks.some((s) => s >= 26)) return true;
+      if (toks.some((s) => s >= halfTrack)) return true;
     }
     return false;
   }
@@ -2503,10 +2644,11 @@ window.LUDO_GAME = (() => {
     const startStep = state.tokens[ctrlColor][tokenIndex];
     const spd = getSpeed();
 
+    const rules = getBoardRules();
     const wasThreatened =
       startStep >= 0 &&
-      startStep <= 50 &&
-      countThreatsAtTile(ctrlColor, BD.getGlobalTrackIndex(ctrlColor, startStep)) > 0;
+      startStep <= rules.maxTrackStep &&
+      countThreatsAtTile(ctrlColor, BD.getThemeGlobalTrackIndex(rules.themeId, ctrlColor, startStep)) > 0;
 
     state.phase = "ANIMATING";
     renderTokens([]);
@@ -2540,11 +2682,11 @@ window.LUDO_GAME = (() => {
     let reachedHome = false;
     let playerJustFinished = false;
 
-    if (landedStep === BD.FINAL_STEP) {
+    if (landedStep === rules.finalStep) {
       reachedHome = true;
       SFX.home();
       vibrate([25, 30, 45]);
-      spawnBoardCallout({ left: 50, top: 50 }, "HOME! 👑", "callout-home");
+      spawnBoardCallout(rules.center, "HOME! 👑", "callout-home");
       showComboBanner("HOME! 👑", "combo-home");
       if (window.LUDO_UI) window.LUDO_UI.launchFireworks(1);
       if (state.mode === "online" ? turnColor === state.localColor : !actingPlayer.isBot) trackMission("home", 1);
@@ -2594,26 +2736,26 @@ window.LUDO_GAME = (() => {
       }
     }
 
-    if (startStep <= 50 && landedStep >= 51 && landedStep < BD.FINAL_STEP) {
+    if (startStep <= rules.maxTrackStep && landedStep >= rules.homeStartStep && landedStep < rules.finalStep) {
       SFX.safe();
       showComboBanner(wasThreatened ? "SAFE ESCAPE! 🛡️" : "HOME STRETCH! 🚀", "combo-safe");
     }
 
-    if (startStep >= 0 && landedStep >= 0 && landedStep <= 50 && BD.isSafeStep(ctrlColor, landedStep)) {
+    if (startStep >= 0 && landedStep >= 0 && landedStep <= rules.maxTrackStep && BD.isThemeSafeStep(rules.themeId, ctrlColor, landedStep)) {
       SFX.safe();
       spawnBoardCallout(landedPos, "SAFE! 🛡️", "callout-safe");
       if (wasThreatened) showComboBanner("SAFE ESCAPE! 🛡️", "combo-safe");
     }
 
-    if (landedStep >= 0 && landedStep <= 50 && !BD.isSafeStep(ctrlColor, landedStep)) {
-      const landedGlobal = BD.getGlobalTrackIndex(ctrlColor, landedStep);
+    if (landedStep >= 0 && landedStep <= rules.maxTrackStep && !BD.isThemeSafeStep(rules.themeId, ctrlColor, landedStep)) {
+      const landedGlobal = BD.getThemeGlobalTrackIndex(rules.themeId, ctrlColor, landedStep);
       const capturedVictims = new Set();
       const capturedList = [];
 
       state.activeColors.forEach((oppColor) => {
         if (oppColor === ctrlColor || isTeammate(ctrlColor, oppColor) || state.finishedOrder.includes(oppColor)) return;
         state.tokens[oppColor].forEach((oppStep, oppIdx) => {
-          if (oppStep >= 0 && oppStep <= 50 && BD.getGlobalTrackIndex(oppColor, oppStep) === landedGlobal) {
+          if (oppStep >= 0 && oppStep <= rules.maxTrackStep && BD.getThemeGlobalTrackIndex(rules.themeId, oppColor, oppStep) === landedGlobal) {
             capturedAny = true;
             capturedVictims.add(oppColor);
             capturedList.push({ color: oppColor, idx: oppIdx, fromStep: oppStep });
@@ -3026,6 +3168,7 @@ window.LUDO_GAME = (() => {
     stopCaptureAudio: () => SFX.stopCapture(),
     stopAllAudio: () => SFX.stopAll(),
     syncAudioSettings: () => SFX.syncSettings(),
+    syncCustomBoardRect,
     refreshPieceSkins,
     refreshDiceSkins,
     refreshPlayerFrames(frameId) {
