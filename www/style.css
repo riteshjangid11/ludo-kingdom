@@ -4417,3 +4417,25 @@ body.theme-atlantis.custom-path-board .landing-preview {
   width: 7.8%;
   height: 7.8%;
 }
+
+/* ==================== CYBERPUNK CITY 3D PERSPECTIVE 44-TILE TUNING (SCOPED ONLY TO CYBERPUNK) ==================== */
+body.theme-cyberpunk.custom-path-board .token {
+  width: 9.4%;
+  height: 9.4%;
+}
+
+body.theme-cyberpunk.custom-path-board .landing-preview {
+  width: 6.4%;
+  height: 6.4%;
+}
+
+/* ==================== COSMIC SPACE CUSTOM 44-TILE TUNING (SCOPED ONLY TO COSMIC) ==================== */
+body.theme-cosmic.custom-path-board .token {
+  width: 10.6%;
+  height: 10.6%;
+}
+
+body.theme-cosmic.custom-path-board .landing-preview {
+  width: 7.6%;
+  height: 7.6%;
+}
