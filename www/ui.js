@@ -367,6 +367,17 @@ window.LUDO_UI = (() => {
           const imgData = ctx.getImageData(0, 0, size, size);
           const d = imgData.data;
 
+          // If the sprite already has a transparent background, use the crisp original image directly
+          const cornersTransparent =
+            d[(2 * size + 2) * 4 + 3] < 230 &&
+            d[(2 * size + (size - 3)) * 4 + 3] < 230 &&
+            d[((size - 3) * size + 2) * 4 + 3] < 230 &&
+            d[((size - 3) * size + (size - 3)) * 4 + 3] < 230;
+          if (cornersTransparent) {
+            resolve({ ok: true, src: url, clipped: false });
+            return;
+          }
+
           const visited = new Uint8Array(size * size);
           const stack = [];
           const isNearWhite = (idx) => d[idx] > 234 && d[idx + 1] > 234 && d[idx + 2] > 234;
