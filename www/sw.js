@@ -1,4 +1,4 @@
-const CACHE_NAME = "ludo-kingdom-cache-v9-9-0-4";
+const CACHE_NAME = "ludo-kingdom-cache-v9-9-0-5";
 const CORE_ASSETS = [
   "./",
   "./index.html",

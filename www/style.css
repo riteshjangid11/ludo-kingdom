@@ -4450,3 +4450,39 @@ body.theme-forest.custom-path-board .landing-preview {
   width: 7.6%;
   height: 7.6%;
 }
+
+/* ==================== UPDATE V0.5: MODAL STACKING & FULL-SCREEN ==================== */
+#modal-item-preview,
+#modal-avatar-picker,
+#modal-exit-confirm,
+#modal-exit-app {
+  z-index: 120;
+}
+
+#modal-buy-confirm {
+  z-index: 140;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.screen {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 100%;
+}
+
+@media (min-width: 600px) {
+  .screen {
+    max-width: 480px;
+  }
+}

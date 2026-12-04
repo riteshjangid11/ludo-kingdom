@@ -5775,7 +5775,7 @@ window.LUDO_UI = (() => {
       exitBtn.addEventListener("click", () => {
         closeModal("modal-exit-app");
         const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
-        if (capApp && typeof capApp.exitApp === "function") {
+        if (window.LudoNative && typeof window.LudoNative.exitApp === "function") { window.LudoNative.exitApp(); } else if (capApp && typeof capApp.exitApp === "function") {
           capApp.exitApp();
         } else {
           showToast("Close this tab to exit Ludo Kingdom.");
@@ -5842,8 +5842,22 @@ window.LUDO_UI = (() => {
     exportSaveData,
     importCloudData,
     enterOnlineGameScreen,
+    handleHardwareBack,
     recordMatchResult
   };
 })();
 
 
+
+/* LUDO_V05_FULLSCREEN */
+(function () {
+  if (window.Capacitor) return;
+  const reqFs = () => {
+    const el = document.documentElement;
+    const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fn && !document.fullscreenElement && !document.webkitFullscreenElement) {
+      try { fn.call(el).catch(() => {}); } catch {}
+    }
+  };
+  document.addEventListener("pointerdown", reqFs, { once: true });
+})();
