@@ -47,7 +47,7 @@ jobs:
 
       - name: Build release APK
         run: |
-          cd android
+          bash scripts/patch-android.sh && cd android
           chmod +x gradlew
           sed -i "s/versionCode [0-9]\+/versionCode $((100 + GITHUB_RUN_NUMBER))/" app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.$GITHUB_RUN_NUMBER\"/" app/build.gradle
