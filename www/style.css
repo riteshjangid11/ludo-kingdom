@@ -4486,3 +4486,38 @@ body {
     max-width: 480px;
   }
 }
+
+/* ==================== OVERLAP_FIX_V07: SPLASH BAR & HOME FOOTER ==================== */
+#splash-screen .splash-art-bar-wrap {
+  bottom: 5.14%;
+  width: min(76%, 27.2dvh);
+}
+
+#splash-screen .splash-art-track {
+  height: 1.82dvh;
+  min-height: 14px;
+  background: #10172b;
+}
+
+#splash-screen .splash-art-percent {
+  top: calc(100% + 0.6dvh);
+  font-size: clamp(10px, 1.15dvh, 13px);
+  line-height: 1;
+}
+
+#home-screen .lobby-bg-art::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4.1%;
+  height: 4.9%;
+  background: linear-gradient(
+    180deg,
+    rgba(25, 52, 96, 0) 0%,
+    #193460 12%,
+    #152b4f 88%,
+    rgba(21, 43, 79, 0) 100%
+  );
+  pointer-events: none;
+}
