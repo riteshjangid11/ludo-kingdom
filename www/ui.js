@@ -2938,7 +2938,7 @@ window.LUDO_UI = (() => {
   }
 
   // TESTING MODE: Set to false before public release to lock Shop back to INR pricing
-  const SHOP_FREE_TEST_MODE = true;
+  const SHOP_FREE_TEST_MODE = false;
 
   function handlePaidShopTap(itemName, priceInr) {
     UI_SFX.tap();
