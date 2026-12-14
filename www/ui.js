@@ -2940,10 +2940,84 @@ window.LUDO_UI = (() => {
   // TESTING MODE: Set to false before public release to lock Shop back to INR pricing
   const SHOP_FREE_TEST_MODE = false;
 
+  function ensurePaidShopModal() {
+    let modal = document.getElementById("modal-paid-shop-soon");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "modal-paid-shop-soon";
+    modal.style.cssText = "position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(6,8,20,0.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);";
+
+    modal.innerHTML =
+      '<div style="width:100%;max-width:340px;background:linear-gradient(165deg,#1d1438 0%,#100b24 100%);border:1.5px solid rgba(255,215,100,0.45);border-radius:20px;padding:22px 18px 18px;box-shadow:0 18px 48px rgba(0,0,0,0.65);text-align:center;color:#fff;position:relative;">' +
+        '<button id="btn-paid-soon-x" type="button" aria-label="Close" style="position:absolute;top:10px;right:12px;background:rgba(255,255,255,0.1);border:none;color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;">✕</button>' +
+        '<div id="paid-soon-pill" style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(255,215,100,0.14);border:1px solid rgba(255,215,100,0.35);color:#ffd86b;font-size:12px;font-weight:700;margin-bottom:12px;"></div>' +
+        '<p style="margin:0 0 6px;font-size:16px;font-weight:800;line-height:1.35;color:#fff;">Purchases will be available very soon</p>' +
+        '<p style="margin:0 0 16px;font-size:13.5px;line-height:1.45;color:rgba(255,255,255,0.82);">You can contact developer for redeem code.</p>' +
+        '<div class="social-bar" style="display:flex;justify-content:center;align-items:center;gap:14px;margin:0 0 18px;">' +
+          '<button id="btn-shop-social-ig" type="button" class="social-btn ig" aria-label="Instagram">📷</button>' +
+          '<button id="btn-shop-social-fb" type="button" class="social-btn fb" aria-label="Facebook">f</button>' +
+          '<button id="btn-shop-social-x" type="button" class="social-btn x-tw" aria-label="X (Twitter)">𝕏</button>' +
+          '<button id="btn-shop-social-wa" type="button" class="social-btn wa" aria-label="WhatsApp">💬</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:10px;">' +
+          '<button id="btn-paid-soon-redeem" type="button" class="btn-primary" style="flex:1;padding:10px 12px;font-size:13px;">🎟️ Redeem Code</button>' +
+          '<button id="btn-paid-soon-ok" type="button" class="btn-secondary" style="padding:10px 16px;font-size:13px;">Close</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+
+    const closeSoon = () => {
+      UI_SFX.tap();
+      modal.style.display = "none";
+    };
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeSoon();
+    });
+    modal.querySelector("#btn-paid-soon-x").addEventListener("click", closeSoon);
+    modal.querySelector("#btn-paid-soon-ok").addEventListener("click", closeSoon);
+    modal.querySelector("#btn-paid-soon-redeem").addEventListener("click", () => {
+      closeSoon();
+      setTimeout(() => {
+        const el = document.getElementById("input-redeem-code");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.focus();
+        }
+      }, 100);
+    });
+
+    const openLink = (url) => {
+      UI_SFX.tap();
+      if (url) window.open(url, "_blank", "noopener");
+    };
+    modal.querySelector("#btn-shop-social-ig").addEventListener("click", () => openLink(SOCIAL_LINKS.instagram));
+    modal.querySelector("#btn-shop-social-fb").addEventListener("click", () => openLink(SOCIAL_LINKS.facebook));
+    modal.querySelector("#btn-shop-social-x").addEventListener("click", () => openLink(SOCIAL_LINKS.twitter));
+    modal.querySelector("#btn-shop-social-wa").addEventListener("click", () => {
+      if (SOCIAL_LINKS.whatsapp) {
+        openLink(SOCIAL_LINKS.whatsapp);
+      } else {
+        const itemText = modal.dataset.itemLabel || "Ludo Kingdom";
+        const msg = encodeURIComponent("Hi! I want a Redeem Code for " + itemText + " in Ludo Kingdom.");
+        openLink("https://wa.me/?text=" + msg);
+      }
+    });
+
+    return modal;
+  }
+
   function handlePaidShopTap(itemName, priceInr) {
     UI_SFX.tap();
     vibrate(14);
-    showToast(`${itemName} (₹${priceInr}) — Payments coming soon! Use a Redeem Code above.`);
+    const modal = ensurePaidShopModal();
+    const label = itemName + " • ₹" + priceInr;
+    modal.dataset.itemLabel = label;
+    const pill = modal.querySelector("#paid-soon-pill");
+    if (pill) pill.textContent = label;
+    modal.style.display = "flex";
   }
 
   function claimFreeShopBundle(b) {
